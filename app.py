@@ -1,5 +1,5 @@
 """Corporate Finance · Explain It
-A Streamlit app for PGP Corporate Finance (IIM Tiruchirappalli) Curated by Prof.Shalini Velappan: concepts, jargon, step-by-step practice problems, a quick quiz,
+A Streamlit app for PGP Corporate Finance (IIM Tiruchirappalli): concepts, jargon, step-by-step practice problems, a quick quiz,
 and a cold-call picker that chooses a random student (registration number only) and a question to explain.
 Single file: no other files needed. Run: streamlit run app.py
 """
@@ -354,6 +354,22 @@ def term_questions(mods):
     return out
 
 with tabs[0]:
+    if not ss.names:
+        _f = st.file_uploader("To show names instead of roll numbers, upload the roster file (CSV or Excel with Section, Roll number, Name). It stays only in this browser tab.", type=["csv", "xlsx"], key="cc_names")
+        if _f is not None:
+            _df = pd.read_csv(_f, dtype=str) if _f.name.endswith(".csv") else pd.read_excel(_f, dtype=str)
+            _cl = {c.lower().strip(): c for c in _df.columns}
+            _rc = next((_cl[c] for c in _cl if "roll" in c or "reg" in c), _df.columns[0])
+            _nc = next((_cl[c] for c in _cl if "name" in c), None)
+            _sc = next((_cl[c] for c in _cl if "section" in c or c == "sec"), None)
+            _df = _df.dropna(subset=[_rc])
+            if _nc:
+                ss.names.update({str(r).strip(): str(n).strip() for r, n in zip(_df[_rc], _df[_nc])})
+                if _sc:
+                    for _s, _g in _df.groupby(_sc): ss.roster[str(_s).strip()] = [str(x).strip() for x in _g[_rc]]
+                st.rerun()
+            else:
+                st.warning("No Name column found in that file.")
     c1, c2, c3 = st.columns([1.2, 2.4, 1.4])
     sec = c1.selectbox("Section", ["A", "G", "A + G"] + [k for k in ss.roster if k not in ("A", "G")], key="cc_sec")
     mods = c2.multiselect("Topics", list(MODNAME), default=list(MODNAME), format_func=lambda k: MODNAME[k], key="cc_mods")
@@ -381,7 +397,11 @@ with tabs[0]:
     st.caption(f"{len(avail_s)} students and {len(avail_q)} questions left in the pool.")
     if ss.pick:
         m, lv, qtext, pts, follow = ss.pick["q"]
-        st.markdown(f"<div style='text-align:center;font-size:20px;color:#5B6075;margin-top:14px'>Roll number</div><div style='text-align:center;font-size:72px;font-weight:800;color:#213F9A;letter-spacing:3px;line-height:1.1'>{ss.pick['roll']}</div>" + (f"<div style='text-align:center;font-size:40px;font-weight:700;color:#B05C1A'>{ss.names.get(ss.pick['roll'], '')}</div>" if shownames else ""), unsafe_allow_html=True)
+        _nm = ss.names.get(ss.pick['roll'], '') if shownames else ''
+        if _nm:
+            st.markdown(f"<div style='text-align:center;font-size:76px;font-weight:800;color:#213F9A;line-height:1.1;margin-top:14px'>{_nm}</div><div style='text-align:center;font-size:22px;color:#5B6075'>Roll number {ss.pick['roll']}</div>", unsafe_allow_html=True)
+        else:
+            st.markdown(f"<div style='text-align:center;font-size:20px;color:#5B6075;margin-top:14px'>Roll number</div><div style='text-align:center;font-size:72px;font-weight:800;color:#213F9A;letter-spacing:3px;line-height:1.1'>{ss.pick['roll']}</div>", unsafe_allow_html=True)
         st.markdown(f"<p style='text-align:center'><span class='tag' style='background:{LEVEL_COL[lv]}'>{lv}</span><span class='tag' style='background:#5B6075'>{MODNAME[m]}</span></p>", unsafe_allow_html=True)
         st.markdown(f"<div style='text-align:center;font-size:32px;font-weight:700;color:#33384D;line-height:1.3;margin:10px 0 8px'>{qtext}</div>", unsafe_allow_html=True)
         with st.expander("✅ What a good answer includes", expanded=ss.pick.get("shown", False)):
