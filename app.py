@@ -308,6 +308,7 @@ DRILLS = [{"sheet": "T1 Education goal", "topic": "Time value of money", "title"
 import random, io, datetime, html
 import pandas as pd
 import streamlit as st
+from PIL import Image, ImageDraw, ImageFont
 
 st.set_page_config(page_title="Corporate Finance · Explain It", page_icon="🎓", layout="wide")
 st.markdown("""<style>
@@ -332,6 +333,100 @@ def fmt(v, f):
     if f in ("0", "#,##0"): return f"{v:,.0f}"
     return f"{v:,.2f}"
 
+# ---------------------------------------------------------------- personalised recognition stickers
+STICKER_BADGES = {
+    "TVM": ("⏳", "TIME TRAVELLER", "You made time value work for you!"),
+    "BOND": ("📈", "BOND BOSS", "Yielding brilliant thinking!"),
+    "STOCK": ("💎", "VALUATION VIRTUOSO", "You spotted what a share is worth!"),
+    "RISK": ("🛡️", "RISK DETECTIVE", "You spotted the risk behind the numbers!"),
+    "CAPM": ("🦅", "BETA HAWK", "You have an eye for market risk!"),
+    "WACC": ("🧠", "WACC ATTACK", "Cost of capital? Crushed it!"),
+    "CAPBUD": ("🚀", "NPV NINJA", "You think in value-creating projects!"),
+    "CAPSTR": ("⚖️", "CAPITAL STRUCTURE PRO", "Balancing debt, equity and risk!"),
+    "DIV": ("💸", "DIVIDEND DETECTIVE", "You know when cash should flow!"),
+    "WC": ("💧", "CASH FLOW CAPTAIN", "Keeping the business moving!")
+}
+PERFORMANCE_STICKERS = {
+    "Excellent": ("GOLD STAR", "Outstanding thinking. Keep raising the bar!", (255, 211, 105)),
+    "Good": ("SOLID PROGRESS", "Good attempt! Keep connecting the concepts.", (116, 190, 164)),
+    "Partial": ("COMEBACK LOADING", "You are getting there. Practise one more example!", (126, 174, 225)),
+    "Keep practising": ("RISING STAR", "Thank you for trying. Every attempt helps you grow!", (177, 145, 218)),
+    "Creative": ("OUT-OF-THE-BOX THINKER", "Interesting perspective! Keep questioning.", (244, 164, 112))
+}
+FUN_STICKERS = {
+    "TVM": [("⏳", "TIME TRAVELLER", "Your money has a future!"), ("🕰️", "COMPOUNDING CHAMP", "Interest on interest. Mind blown!")],
+    "BOND": [("📈", "YIELD HUNTER", "You and yields are bonding!"), ("🕶️", "BOND BOSS", "Cool under changing rates.")],
+    "STOCK": [("💎", "VALUE SPOTTER", "Not every price is a bargain!"), ("🦈", "MARKET MIND", "Swimming past the market noise.")],
+    "RISK": [("🕵️", "ASSUMPTION HUNTER", "But what are we assuming?"), ("🛡️", "RISK? I CHECKED.", "Diversification is my superpower.")],
+    "CAPM": [("🦅", "BETA HAWK", "Market moves? I noticed."), ("📡", "MARKET RADAR", "Tuned in to systematic risk.")],
+    "WACC": [("🧠", "WACC ATTACK!", "I came. I calculated. I conquered."), ("🎯", "HURDLE RATE HERO", "Only value-creating projects get in.")],
+    "CAPBUD": [("🥷", "NPV NINJA", "Discounting doubts since today!"), ("🚀", "IRR ROCKET", "Ready for launch, subject to NPV!")],
+    "CAPSTR": [("⚖️", "DEBT-EQUITY DIPLOMAT", "Keeping the balance!"), ("🧯", "LEVERAGE LOGGER", "Checking the downside before borrowing.")],
+    "DIV": [("💸", "CASH IS THE MAIN CHARACTER", "Payout policy matters!"), ("🔍", "DIVIDEND DETECTIVE", "Following the cash trail.")],
+    "WC": [("💧", "CASH FLOW CAPTAIN", "Keeping cash in circulation!"), ("🏃", "CCC SPRINTER", "Collect fast. Pay smart.")]
+}
+
+def make_finance_sticker(student_name, roll, topic_code, performance, fun=False):
+    """Create a personalised square PNG sticker using only the selected concept and faculty rating."""
+    from PIL import Image, ImageDraw, ImageFont
+    import random as _random
+    W = H = 1100
+    badge_icon, badge_title, badge_line = STICKER_BADGES.get(topic_code, ("💡", "FINANCE THINKER", "Curious minds create value!"))
+    perf_title, perf_line, accent = PERFORMANCE_STICKERS[performance]
+    if fun:
+        options = FUN_STICKERS.get(topic_code, [(badge_icon, badge_title, badge_line)])
+        badge_icon, badge_title, badge_line = _random.choice(options)
+    bg = (17, 37, 64)
+    im = Image.new("RGB", (W, H), bg)
+    d = ImageDraw.Draw(im)
+    # Decorative finance-inspired rings and confetti
+    d.ellipse((790, -170, 1250, 290), fill=(29, 61, 91))
+    d.ellipse((-180, 800, 280, 1240), fill=(29, 61, 91))
+    d.rounded_rectangle((42, 42, W-42, H-42), radius=54, outline=accent, width=12)
+    d.rounded_rectangle((78, 78, W-78, H-78), radius=42, outline=(76, 104, 137), width=3)
+    try:
+        font_paths = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"]
+        regular_paths = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"]
+        import os
+        bold_path = next(x for x in font_paths if os.path.exists(x))
+        reg_path = next(x for x in regular_paths if os.path.exists(x))
+        f_kicker=ImageFont.truetype(bold_path,  thirty:=30); f_icon=ImageFont.truetype(reg_path, 150)
+        f_badge=ImageFont.truetype(bold_path,  sixty:=60); f_name=ImageFont.truetype(bold_path,  seventy:=70)
+        f_body=ImageFont.truetype(reg_path, 38); f_small=ImageFont.truetype(reg_path, 28)
+    except Exception:
+        f_kicker=f_icon=f_badge=f_name=f_body=f_small=ImageFont.load_default()
+    def centered(txt, y, font, fill):
+        box=d.textbbox((0,0), txt, font=font)
+        d.text(((W-(box[2]-box[0]))/2, y), txt, font=font, fill=fill)
+    centered("LIFINLAB  •  CORPORATE FINANCE", 115, f_kicker, (204,220,239))
+    # Draw a clean topic medallion (avoids platform-dependent emoji font rendering).
+    d.ellipse((430, 190, 670, 430), fill=accent, outline=(255,255,255), width=8)
+    medallion = topic_code[:5]
+    med_box = d.textbbox((0,0), medallion, font=f_kicker)
+    d.text(((W-(med_box[2]-med_box[0]))/2, 285), medallion, font=f_kicker, fill=bg)
+    # Fit badge title
+    title=badge_title.upper()
+    while d.textbbox((0,0), title, font=f_badge)[2] > 900 and getattr(f_badge, "size", 60) > 34:
+        f_badge=ImageFont.truetype(bold_path, f_badge.size-2)
+    centered(title, 400, f_badge, (255,255,255))
+    centered("AWARDED TO", 515, f_kicker, accent)
+    name=(student_name or "Finance Student").strip()
+    if len(name)>25: name=name[:24]+"…"
+    centered(name, 565, f_name, (255,255,255))
+    centered(f"Roll No. {roll}", 660, f_small, (190,207,226))
+    centered(perf_title, 735, f_kicker, accent)
+    # wrap short message
+    words=perf_line.split(); lines=[]; line=""
+    for word in words:
+        trial=(line+" "+word).strip()
+        if d.textbbox((0,0), trial, font=f_body)[2] > 900 and line:
+            lines.append(line); line=word
+        else: line=trial
+    if line: lines.append(line)
+    for i, txt in enumerate(lines[:2]): centered(txt, 795+i*48, f_body, (231,239,248))
+    centered("THINK  •  DECIDE  •  CREATE VALUE", 960, f_small, (155,180,207))
+    out=io.BytesIO(); im.save(out, format="PNG", optimize=True); return out.getvalue(), badge_title, badge_line
+
 # ---------------------------------------------------------------- state
 ss = st.session_state
 ss.setdefault("roster", {k: list(v) for k, v in ROSTER.items()})
@@ -340,6 +435,7 @@ ss.setdefault("log", [])
 ss.setdefault("pick", None)
 ss.setdefault("asked", set())
 ss.setdefault("names", {})
+ss.setdefault("latest_sticker", None)
 
 # ---------------------------------------------------------------- faculty lock (optional)
 def _pin():
@@ -478,14 +574,28 @@ with tabs[0]:
                 st.markdown(f"**Follow-up:** {follow}")
                 mm = MOD[m]; st.caption(f"Analogy you can offer: {mm['analogy']}")
             st.markdown("**How did the student do?**")
-            r1, r2, r3, r4 = st.columns(4)
+            st.caption("Choose the feedback that best reflects the student's response. The app matches the sticker to the question's finance concept automatically.")
+            r1, r2, r3, r4, r5 = st.columns(5)
             def rate(score):
-                ss.log.append(dict(time=datetime.datetime.now().strftime("%d %b %H:%M"), section=sec, roll=ss.pick["roll"], name=ss.names.get(ss.pick["roll"], ""), topic=MODNAME[m], type=lv, question=qtext, rating=score))
-                ss.called.add(ss.pick["roll"]); ss.asked.add(qtext); ss.pick = None
+                _student_roll = ss.pick["roll"]
+                _student_name = ss.names.get(_student_roll, "").strip() or f"Student {_student_roll}"
+                _png, _badge, _tagline = make_finance_sticker(_student_name, _student_roll, m, score, fun=(score in ("Good", "Creative", "Keep practising")))
+                _entry = dict(time=datetime.datetime.now().strftime("%d %b %H:%M"), section=sec, roll=_student_roll, name=ss.names.get(_student_roll, ""), topic=MODNAME[m], type=lv, question=qtext, rating=score, badge=_badge)
+                ss.log.append(_entry)
+                ss.latest_sticker = dict(png=_png, filename=f"LIFINLAB_{_student_roll}_{m}_{score.replace(' ', '_')}.png", name=_student_name, badge=_badge, topic=MODNAME[m], rating=score, tagline=_tagline)
+                ss.called.add(_student_roll); ss.asked.add(qtext); ss.pick = None
             if r1.button("🌟 Excellent", width="stretch"): rate("Excellent"); st.rerun()
-            if r2.button("👍 Good", width="stretch"): rate("Good"); st.rerun()
-            if r3.button("🔁 Partial: needs help", width="stretch"): rate("Partial"); st.rerun()
-            if r4.button("⏭️ Skip (don't log)", width="stretch"): ss.pick = None; st.rerun()
+            if r2.button("👏 Good", width="stretch"): rate("Good"); st.rerun()
+            if r3.button("💡 Getting there", width="stretch"): rate("Partial"); st.rerun()
+            if r4.button("🌱 Keep practising", width="stretch"): rate("Keep practising"); st.rerun()
+            if r5.button("🚀 Creative", width="stretch"): rate("Creative"); st.rerun()
+            if st.button("⏭️ Skip (don't log)", width="stretch"): ss.pick = None; st.rerun()
+        if ss.latest_sticker:
+            st.markdown("### 🎉 Latest personalised finance sticker")
+            _ls = ss.latest_sticker
+            st.markdown(f"**{html.escape(_ls['name'])}** · {_ls['badge']} · {html.escape(_ls['topic'])}")
+            st.image(_ls["png"], width=420)
+            st.download_button("⬇️ Download personalised sticker (PNG)", data=_ls["png"], file_name=_ls["filename"], mime="image/png", key="download_latest_sticker")
         if ss.log:
             st.caption(f"Logged this session: {len(ss.log)} answers. Download the log in Roster and log.")
 
