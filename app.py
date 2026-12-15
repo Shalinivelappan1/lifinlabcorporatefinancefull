@@ -333,6 +333,38 @@ def fmt(v, f):
     if f in ("0", "#,##0"): return f"{v:,.0f}"
     return f"{v:,.2f}"
 
+# ---------------------------------------------------------------- roster name matching helpers
+def normalize_roll(value):
+    """Normalize Excel/CSV roll numbers so 2601001 and 2601001.0 match."""
+    if value is None:
+        return ""
+    value = str(value).replace("\u00a0", " ").strip()
+    if value.endswith(".0") and value[:-2].isdigit():
+        value = value[:-2]
+    return "".join(value.split()).upper()
+
+def load_roster_names(df):
+    """Load roster names using flexible column detection and normalized roll keys."""
+    df = df.copy()
+    df.columns = [str(c).replace("\ufeff", "").strip() for c in df.columns]
+    cols = {str(c).lower().strip().replace("_", " "): c for c in df.columns}
+    roll_col = next((cols[k] for k in cols if any(x in k for x in ("roll", "reg no", "registration", "student id", "id number"))), None)
+    name_col = next((cols[k] for k in cols if k in ("name", "student name", "full name", "candidate name") or ("name" in k and "file" not in k)), None)
+    section_col = next((cols[k] for k in cols if k in ("section", "sec", "class section")), None)
+    if roll_col is None:
+        # Common roster layout: first column contains roll/registration number.
+        roll_col = df.columns[0] if len(df.columns) else None
+    if roll_col is None or name_col is None:
+        return 0, section_col, roll_col, name_col
+    loaded = 0
+    for _, row in df.iterrows():
+        roll_key = normalize_roll(row.get(roll_col, ""))
+        name_value = str(row.get(name_col, "") or "").replace("\u00a0", " ").strip()
+        if roll_key and name_value and name_value.lower() not in ("nan", "none"):
+            ss.names[roll_key] = name_value
+            loaded += 1
+    return loaded, section_col, roll_col, name_col
+
 # ---------------------------------------------------------------- personalised recognition stickers
 STICKER_BADGES = {
     "TVM": ("⏳", "TIME TRAVELLER", "You made time value work for you!"),
@@ -367,65 +399,102 @@ FUN_STICKERS = {
 }
 
 def make_finance_sticker(student_name, roll, topic_code, performance, fun=False):
-    """Create a personalised square PNG sticker using only the selected concept and faculty rating."""
+    """Create a bold, colourful, readable square LIFINLAB sticker PNG."""
     from PIL import Image, ImageDraw, ImageFont
-    import random as _random
-    W = H = 1100
-    badge_icon, badge_title, badge_line = STICKER_BADGES.get(topic_code, ("💡", "FINANCE THINKER", "Curious minds create value!"))
+    import random as _random, os, textwrap
+    W = H = 1200
+    badge_icon, badge_title, badge_line = STICKER_BADGES.get(topic_code, ("★", "FINANCE THINKER", "Curious minds create value!"))
     perf_title, perf_line, accent = PERFORMANCE_STICKERS[performance]
     if fun:
         options = FUN_STICKERS.get(topic_code, [(badge_icon, badge_title, badge_line)])
         badge_icon, badge_title, badge_line = _random.choice(options)
-    bg = (17, 37, 64)
+
+    # Bright comic-book palette; high contrast for phone screens and printing.
+    palettes = {
+        "Excellent": ((18, 34, 76), (255, 205, 64), (255, 255, 255)),
+        "Good": ((15, 75, 82), (87, 232, 180), (255, 255, 255)),
+        "Partial": ((36, 57, 111), (111, 205, 255), (255, 255, 255)),
+        "Keep practising": ((74, 43, 105), (255, 184, 218), (255, 255, 255)),
+        "Creative": ((112, 49, 25), (255, 194, 92), (255, 255, 255)),
+    }
+    bg, pop, white = palettes.get(performance, ((18,34,76), accent, (255,255,255)))
     im = Image.new("RGB", (W, H), bg)
     d = ImageDraw.Draw(im)
-    # Decorative finance-inspired rings and confetti
-    d.ellipse((790, -170, 1250, 290), fill=(29, 61, 91))
-    d.ellipse((-180, 800, 280, 1240), fill=(29, 61, 91))
-    d.rounded_rectangle((42, 42, W-42, H-42), radius=54, outline=accent, width=12)
-    d.rounded_rectangle((78, 78, W-78, H-78), radius=42, outline=(76, 104, 137), width=3)
-    try:
-        font_paths = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"]
-        regular_paths = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"]
-        import os
-        bold_path = next(x for x in font_paths if os.path.exists(x))
-        reg_path = next(x for x in regular_paths if os.path.exists(x))
-        f_kicker=ImageFont.truetype(bold_path,  thirty:=30); f_icon=ImageFont.truetype(reg_path, 150)
-        f_badge=ImageFont.truetype(bold_path,  sixty:=60); f_name=ImageFont.truetype(bold_path,  seventy:=70)
-        f_body=ImageFont.truetype(reg_path, 38); f_small=ImageFont.truetype(reg_path, 28)
-    except Exception:
-        f_kicker=f_icon=f_badge=f_name=f_body=f_small=ImageFont.load_default()
-    def centered(txt, y, font, fill):
-        box=d.textbbox((0,0), txt, font=font)
-        d.text(((W-(box[2]-box[0]))/2, y), txt, font=font, fill=fill)
-    centered("LIFINLAB  •  CORPORATE FINANCE", 115, f_kicker, (204,220,239))
-    # Draw a clean topic medallion (avoids platform-dependent emoji font rendering).
-    d.ellipse((430, 190, 670, 430), fill=accent, outline=(255,255,255), width=8)
-    medallion = topic_code[:5]
-    med_box = d.textbbox((0,0), medallion, font=f_kicker)
-    d.text(((W-(med_box[2]-med_box[0]))/2, 285), medallion, font=f_kicker, fill=bg)
-    # Fit badge title
-    title=badge_title.upper()
-    while d.textbbox((0,0), title, font=f_badge)[2] > 900 and getattr(f_badge, "size", 60) > 34:
-        f_badge=ImageFont.truetype(bold_path, f_badge.size-2)
-    centered(title, 400, f_badge, (255,255,255))
-    centered("AWARDED TO", 515, f_kicker, accent)
-    name=(student_name or "Finance Student").strip()
-    if len(name)>25: name=name[:24]+"…"
-    centered(name, 565, f_name, (255,255,255))
-    centered(f"Roll No. {roll}", 660, f_small, (190,207,226))
-    centered(perf_title, 735, f_kicker, accent)
-    # wrap short message
-    words=perf_line.split(); lines=[]; line=""
-    for word in words:
-        trial=(line+" "+word).strip()
-        if d.textbbox((0,0), trial, font=f_body)[2] > 900 and line:
-            lines.append(line); line=word
-        else: line=trial
-    if line: lines.append(line)
-    for i, txt in enumerate(lines[:2]): centered(txt, 795+i*48, f_body, (231,239,248))
-    centered("THINK  •  DECIDE  •  CREATE VALUE", 960, f_small, (155,180,207))
-    out=io.BytesIO(); im.save(out, format="PNG", optimize=True); return out.getvalue(), badge_title, badge_line
+
+    # Font selection with a safe fallback.
+    bold_candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"]
+    regular_candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"]
+    bold_path = next((x for x in bold_candidates if os.path.exists(x)), None)
+    reg_path = next((x for x in regular_candidates if os.path.exists(x)), bold_path)
+    def font(size, bold=True):
+        path = bold_path if bold else reg_path
+        try: return ImageFont.truetype(path, size) if path else ImageFont.load_default()
+        except Exception: return ImageFont.load_default()
+    def fit_font(text, max_width, start, minimum=28):
+        size=start
+        while size>minimum and d.textbbox((0,0), text, font=font(size))[2] > max_width:
+            size-=2
+        return font(size)
+    def centered(text, y, f, fill, stroke=0, stroke_fill=None):
+        box=d.textbbox((0,0), text, font=f, stroke_width=stroke)
+        x=(W-(box[2]-box[0]))//2
+        d.text((x,y), text, font=f, fill=fill, stroke_width=stroke, stroke_fill=stroke_fill)
+    def wrap_lines(text, f, max_width):
+        words=str(text).split(); lines=[]; line=""
+        for word in words:
+            trial=(line+" "+word).strip()
+            if d.textbbox((0,0), trial, font=f)[2] <= max_width or not line: line=trial
+            else: lines.append(line); line=word
+        if line: lines.append(line)
+        return lines
+
+    # Funky burst rays and confetti.
+    d.rounded_rectangle((24,24,W-24,H-24), radius=76, fill=bg, outline=pop, width=22)
+    d.rounded_rectangle((55,55,W-55,H-55), radius=62, outline=(255,255,255), width=5)
+    _random.seed(f"{roll}-{topic_code}-{performance}")
+    for _ in range(42):
+        x=_random.randint(85,1115); y=_random.randint(90,1110); r=_random.randint(5,13)
+        col=_random.choice([pop,(255,255,255),(255,125,95),(100,220,255)])
+        d.ellipse((x-r,y-r,x+r,y+r), fill=col)
+    # Top ribbon
+    d.rounded_rectangle((150,92,1050,178), radius=34, fill=pop)
+    centered("LIFINLAB  •  CORPORATE FINANCE", 112, font(36), bg)
+
+    # Big sticker emblem: medal + starburst
+    cx,cy=600,340
+    d.ellipse((425,205,775,555), fill=pop, outline=(255,255,255), width=13)
+    d.ellipse((455,235,745,525), outline=bg, width=8)
+    # Use text glyphs supported by DejaVu rather than emoji to avoid missing-glyph boxes.
+    symbol = {"TVM":"TIME", "BOND":"BOND", "STOCK":"₹", "RISK":"!", "CAPM":"β", "WACC":"W", "CAPBUD":"NPV", "CAPSTR":"D/E", "DIV":"₹", "WC":"CCC"}.get(topic_code,"★")
+    symfont=fit_font(symbol,280,94,44)
+    centered(symbol, 320, symfont, bg)
+
+    title=str(badge_title).upper()
+    title_font=fit_font(title,1000,76,38)
+    centered(title, 590, title_font, white, stroke=2, stroke_fill=(0,0,0))
+    centered("AWARDED TO", 705, font(30), pop)
+
+    # Student name is the hero: large, wrapped if needed, with a bright nameplate.
+    name=str(student_name or "FINANCE STAR").strip()
+    name_lines=wrap_lines(name, font(66), 930)
+    if len(name_lines)>2:
+        name_lines=[name[:30].rstrip()+"…"]
+    name_size=66 if max((d.textbbox((0,0),x,font(66))[2] for x in name_lines), default=0)<=930 else 52
+    nf=font(name_size)
+    name_y=755
+    d.rounded_rectangle((115,745,1085,890), radius=34, fill=(255,255,255), outline=pop, width=9)
+    for i,line in enumerate(name_lines[:2]): centered(line, name_y+i*66, nf, bg)
+    centered(f"ROLL NO. {roll}", 910, font(30), (220,232,248))
+
+    # Performance ribbon and friendly message.
+    d.rounded_rectangle((145,965,1055,1040), radius=28, fill=pop)
+    perf_font=fit_font(perf_title.upper(),850,36,24)
+    centered(perf_title.upper(), 982, perf_font, bg)
+    msg_font=font(27, False)
+    msg_lines=wrap_lines(perf_line, msg_font, 950)
+    for i,line in enumerate(msg_lines[:2]): centered(line, 1060+i*38, msg_font, white)
+    return_buf=io.BytesIO(); im.save(return_buf, format="PNG", optimize=True)
+    return return_buf.getvalue(), badge_title, badge_line
 
 # ---------------------------------------------------------------- state
 ss = st.session_state
@@ -474,22 +543,19 @@ with tabs[0]:
     if not faculty_ok():
         st.info('🔒 This tab is for the faculty. Enter the faculty PIN in the sidebar to open it.')
     else:
-        if not ss.names:
-            _f = st.file_uploader("To show names instead of roll numbers, upload the roster file (CSV or Excel with Section, Roll number, Name). It stays only in this browser tab.", type=["csv", "xlsx"], key="cc_names")
-            if _f is not None:
-                _df = pd.read_csv(_f, dtype=str) if _f.name.endswith(".csv") else pd.read_excel(_f, dtype=str)
-                _cl = {c.lower().strip(): c for c in _df.columns}
-                _rc = next((_cl[c] for c in _cl if "roll" in c or "reg" in c), _df.columns[0])
-                _nc = next((_cl[c] for c in _cl if "name" in c), None)
-                _sc = next((_cl[c] for c in _cl if "section" in c or c == "sec"), None)
-                _df = _df.dropna(subset=[_rc])
-                if _nc:
-                    ss.names.update({str(r).strip(): str(n).strip() for r, n in zip(_df[_rc], _df[_nc])})
-                    if _sc:
-                        for _s, _g in _df.groupby(_sc): ss.roster[str(_s).strip()] = [str(x).strip() for x in _g[_rc]]
-                    st.rerun()
-                else:
-                    st.warning("No Name column found in that file.")
+        _f = st.file_uploader("Upload / replace student roster to display names (CSV or Excel; include Roll number and Name, and preferably Section).", type=["csv", "xlsx"], key="cc_names")
+        if _f is not None:
+            _df = pd.read_csv(_f, dtype=str) if _f.name.lower().endswith(".csv") else pd.read_excel(_f, dtype=str)
+            _loaded, _sc, _rc, _nc = load_roster_names(_df)
+            if _loaded:
+                if _sc:
+                    _clean = _df.dropna(subset=[_rc])
+                    for _section, _group in _clean.groupby(_sc):
+                        ss.roster[str(_section).strip()] = [normalize_roll(x) for x in _group[_rc] if normalize_roll(x)]
+                st.success(f"Loaded { _loaded } student names. Names will be matched using normalized roll numbers.")
+                st.rerun()
+            else:
+                st.warning("I couldn't identify both a roll-number column and a student-name column. Please use headers such as 'Roll Number' and 'Student Name'.")
         c1, c2, c3 = st.columns([1.2, 2.4, 1.4])
         sec = c1.selectbox("Section", ["A", "G", "A + G"] + [k for k in ss.roster if k not in ("A", "G")], key="cc_sec")
         mods = c2.multiselect("Topics", list(MODNAME), default=list(MODNAME), format_func=lambda k: MODNAME[k], key="cc_mods")
@@ -520,12 +586,12 @@ with tabs[0]:
         if ss.pick:
             m, lv, qtext, pts, follow = ss.pick["q"]
             _roll = html.escape(str(ss.pick["roll"]))
-            _nm_raw = ss.names.get(ss.pick["roll"], "") if shownames else ""
+            _nm_raw = ss.names.get(normalize_roll(ss.pick["roll"]), "") if shownames else ""
             _nm = html.escape(str(_nm_raw).strip())
             _same = [
                 r for r in pool_students
                 if r != ss.pick["roll"]
-                and str(ss.names.get(r, "")).strip().lower() == str(_nm_raw).strip().lower()
+                and str(ss.names.get(normalize_roll(r), "")).strip().lower() == str(_nm_raw).strip().lower()
             ] if _nm else []
 
             if _nm:
@@ -578,9 +644,9 @@ with tabs[0]:
             r1, r2, r3, r4, r5 = st.columns(5)
             def rate(score):
                 _student_roll = ss.pick["roll"]
-                _student_name = ss.names.get(_student_roll, "").strip() or f"Student {_student_roll}"
+                _student_name = ss.names.get(normalize_roll(_student_roll), "").strip() or f"Student {_student_roll}"
                 _png, _badge, _tagline = make_finance_sticker(_student_name, _student_roll, m, score, fun=(score in ("Good", "Creative", "Keep practising")))
-                _entry = dict(time=datetime.datetime.now().strftime("%d %b %H:%M"), section=sec, roll=_student_roll, name=ss.names.get(_student_roll, ""), topic=MODNAME[m], type=lv, question=qtext, rating=score, badge=_badge)
+                _entry = dict(time=datetime.datetime.now().strftime("%d %b %H:%M"), section=sec, roll=_student_roll, name=ss.names.get(normalize_roll(_student_roll), ""), topic=MODNAME[m], type=lv, question=qtext, rating=score, badge=_badge)
                 ss.log.append(_entry)
                 ss.latest_sticker = dict(png=_png, filename=f"LIFINLAB_{_student_roll}_{m}_{score.replace(' ', '_')}.png", name=_student_name, badge=_badge, topic=MODNAME[m], rating=score, tagline=_tagline)
                 ss.called.add(_student_roll); ss.asked.add(qtext); ss.pick = None
@@ -739,19 +805,15 @@ with tabs[7]:
         name = up2.text_input("Section name for this file", value="")
         if f is not None:
             df = pd.read_csv(f, dtype=str) if f.name.endswith(".csv") else pd.read_excel(f, dtype=str)
-            cl = {c.lower().strip(): c for c in df.columns}
-            rc = next((cl[c] for c in cl if "roll" in c or "reg" in c), df.columns[0])
-            nc = next((cl[c] for c in cl if "name" in c), None)
-            sc = next((cl[c] for c in cl if "section" in c or c == "sec"), None)
-            df = df.dropna(subset=[rc])
-            if nc: ss.names.update({str(r).strip(): str(n).strip() for r, n in zip(df[rc], df[nc])})
+            loaded, sc, rc, nc = load_roster_names(df)
+            df = df.dropna(subset=[rc]) if rc else df
             if sc:
                 for sname, g in df.groupby(sc):
-                    ss.roster[str(sname).strip()] = [str(x).strip() for x in g[rc]]
-                st.success(f"Loaded {len(df)} students in sections {', '.join(sorted(df[sc].astype(str).unique()))}" + (" with names." if nc else "."))
-            elif name:
-                ss.roster[name.strip()] = [str(x).strip() for x in df[rc]]
-                st.success(f"Section {name} loaded with {len(df)} students" + (" with names." if nc else "."))
+                    ss.roster[str(sname).strip()] = [normalize_roll(x) for x in g[rc] if normalize_roll(x)]
+                st.success(f"Loaded {len(df)} students in sections {', '.join(sorted(df[sc].astype(str).unique()))}" + (f" with {loaded} names." if loaded else "."))
+            elif name and rc:
+                ss.roster[name.strip()] = [normalize_roll(x) for x in df[rc] if normalize_roll(x)]
+                st.success(f"Section {name} loaded with {len(df)} students" + (f" and {loaded} names." if loaded else "."))
             else:
                 st.info("No Section column found: type a section name to load this file.")
         if st.button("♻️ Reset 'already called' and asked questions"):
