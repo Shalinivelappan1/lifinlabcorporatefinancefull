@@ -335,13 +335,19 @@ def fmt(v, f):
 
 # ---------------------------------------------------------------- roster name matching helpers
 def normalize_roll(value):
-    """Normalize Excel/CSV roll numbers so 2601001 and 2601001.0 match."""
+    """Normalize roll numbers from Excel/CSV, including numeric and formatted values."""
     if value is None:
         return ""
+    try:
+        if pd.isna(value):
+            return ""
+    except Exception:
+        pass
     value = str(value).replace("\u00a0", " ").strip()
-    if value.endswith(".0") and value[:-2].isdigit():
+    # Excel often converts integer IDs to strings such as 2601016.0.
+    if value.endswith(".0") and value[:-2].replace(".", "", 1).isdigit():
         value = value[:-2]
-    return "".join(value.split()).upper()
+    return "".join(ch for ch in value.upper() if ch.isalnum())
 
 def load_roster_names(df):
     """Load roster names using flexible column detection and normalized roll keys."""
@@ -399,102 +405,92 @@ FUN_STICKERS = {
 }
 
 def make_finance_sticker(student_name, roll, topic_code, performance, fun=False):
-    """Create a bold, colourful, readable square LIFINLAB sticker PNG."""
+    """Create a bold, high-contrast, readable comic-style LIFINLAB sticker PNG."""
     from PIL import Image, ImageDraw, ImageFont
-    import random as _random, os, textwrap
-    W = H = 1200
+    import random as _random, os
+    W, H = 1400, 1500
     badge_icon, badge_title, badge_line = STICKER_BADGES.get(topic_code, ("★", "FINANCE THINKER", "Curious minds create value!"))
     perf_title, perf_line, accent = PERFORMANCE_STICKERS[performance]
     if fun:
         options = FUN_STICKERS.get(topic_code, [(badge_icon, badge_title, badge_line)])
         badge_icon, badge_title, badge_line = _random.choice(options)
 
-    # Bright comic-book palette; high contrast for phone screens and printing.
     palettes = {
-        "Excellent": ((18, 34, 76), (255, 205, 64), (255, 255, 255)),
-        "Good": ((15, 75, 82), (87, 232, 180), (255, 255, 255)),
-        "Partial": ((36, 57, 111), (111, 205, 255), (255, 255, 255)),
-        "Keep practising": ((74, 43, 105), (255, 184, 218), (255, 255, 255)),
-        "Creative": ((112, 49, 25), (255, 194, 92), (255, 255, 255)),
+        "Excellent": ((24, 35, 91), (255, 205, 54), (255,255,255), (255,105,89)),
+        "Good": ((9, 91, 91), (91, 239, 183), (255,255,255), (255,191,71)),
+        "Partial": ((35, 64, 132), (111, 213, 255), (255,255,255), (255,143,177)),
+        "Keep practising": ((83, 45, 117), (255, 190, 220), (255,255,255), (255,211,87)),
+        "Creative": ((126, 54, 28), (255, 202, 91), (255,255,255), (116,226,215)),
     }
-    bg, pop, white = palettes.get(performance, ((18,34,76), accent, (255,255,255)))
-    im = Image.new("RGB", (W, H), bg)
-    d = ImageDraw.Draw(im)
-
-    # Font selection with a safe fallback.
+    bg, pop, white, pop2 = palettes.get(performance, ((24,35,91), accent, (255,255,255), (255,105,89)))
+    im = Image.new("RGB", (W,H), bg); d = ImageDraw.Draw(im)
     bold_candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"]
     regular_candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"]
-    bold_path = next((x for x in bold_candidates if os.path.exists(x)), None)
-    reg_path = next((x for x in regular_candidates if os.path.exists(x)), bold_path)
-    def font(size, bold=True):
-        path = bold_path if bold else reg_path
-        try: return ImageFont.truetype(path, size) if path else ImageFont.load_default()
-        except Exception: return ImageFont.load_default()
-    def fit_font(text, max_width, start, minimum=28):
-        size=start
-        while size>minimum and d.textbbox((0,0), text, font=font(size))[2] > max_width:
-            size-=2
-        return font(size)
-    def centered(text, y, f, fill, stroke=0, stroke_fill=None):
-        box=d.textbbox((0,0), text, font=f, stroke_width=stroke)
-        x=(W-(box[2]-box[0]))//2
-        d.text((x,y), text, font=f, fill=fill, stroke_width=stroke, stroke_fill=stroke_fill)
-    def wrap_lines(text, f, max_width):
-        words=str(text).split(); lines=[]; line=""
-        for word in words:
+    bp = next((x for x in bold_candidates if os.path.exists(x)), None)
+    rp = next((x for x in regular_candidates if os.path.exists(x)), bp)
+    def F(sz, bold=True):
+        path = bp if bold else rp
+        return ImageFont.truetype(path, sz) if path else ImageFont.load_default()
+    def width(txt, f):
+        b=d.textbbox((0,0), str(txt), font=f); return b[2]-b[0]
+    def fit(txt, maxw, start, minimum=30):
+        z=start
+        while z>minimum and width(txt,F(z))>maxw: z-=3
+        return F(z)
+    def center(txt, y, f, fill, stroke=0, scol=None):
+        x=(W-width(txt,f))//2
+        d.text((x,y), str(txt), font=f, fill=fill, stroke_width=stroke, stroke_fill=scol)
+    def wrap(txt, f, maxw):
+        out=[]; line=""
+        for word in str(txt).split():
             trial=(line+" "+word).strip()
-            if d.textbbox((0,0), trial, font=f)[2] <= max_width or not line: line=trial
-            else: lines.append(line); line=word
-        if line: lines.append(line)
-        return lines
+            if width(trial,f)<=maxw or not line: line=trial
+            else: out.append(line); line=word
+        if line: out.append(line)
+        return out
 
-    # Funky burst rays and confetti.
-    d.rounded_rectangle((24,24,W-24,H-24), radius=76, fill=bg, outline=pop, width=22)
-    d.rounded_rectangle((55,55,W-55,H-55), radius=62, outline=(255,255,255), width=5)
+    # Bold sticker outline and comic confetti.
+    d.rounded_rectangle((22,22,W-22,H-22), radius=105, fill=bg, outline=pop, width=30)
+    d.rounded_rectangle((65,65,W-65,H-65), radius=85, outline=white, width=8)
     _random.seed(f"{roll}-{topic_code}-{performance}")
-    for _ in range(42):
-        x=_random.randint(85,1115); y=_random.randint(90,1110); r=_random.randint(5,13)
-        col=_random.choice([pop,(255,255,255),(255,125,95),(100,220,255)])
-        d.ellipse((x-r,y-r,x+r,y+r), fill=col)
-    # Top ribbon
-    d.rounded_rectangle((150,92,1050,178), radius=34, fill=pop)
-    centered("LIFINLAB  •  CORPORATE FINANCE", 112, font(36), bg)
+    for i in range(54):
+        x=_random.randint(95,1305); y=_random.randint(100,1400); r=_random.randint(8,20)
+        c=_random.choice([pop,pop2,white])
+        if i%3==0: d.rounded_rectangle((x-r,y-r,x+r,y+r), radius=5, fill=c)
+        else: d.ellipse((x-r,y-r,x+r,y+r), fill=c)
 
-    # Big sticker emblem: medal + starburst
-    cx,cy=600,340
-    d.ellipse((425,205,775,555), fill=pop, outline=(255,255,255), width=13)
-    d.ellipse((455,235,745,525), outline=bg, width=8)
-    # Use text glyphs supported by DejaVu rather than emoji to avoid missing-glyph boxes.
-    symbol = {"TVM":"TIME", "BOND":"BOND", "STOCK":"₹", "RISK":"!", "CAPM":"β", "WACC":"W", "CAPBUD":"NPV", "CAPSTR":"D/E", "DIV":"₹", "WC":"CCC"}.get(topic_code,"★")
-    symfont=fit_font(symbol,280,94,44)
-    centered(symbol, 320, symfont, bg)
+    # Top brand ribbon.
+    d.rounded_rectangle((130,105,1270,225), radius=55, fill=pop)
+    center("LIFINLAB  •  CORPORATE FINANCE", 140, F(43), bg)
+    # Big comic burst and concept icon.
+    d.ellipse((455,260,945,750), fill=pop2, outline=white, width=18)
+    d.ellipse((495,300,905,710), fill=pop, outline=bg, width=14)
+    symbol={"TVM":"TIME", "BOND":"BOND", "STOCK":"₹", "RISK":"!", "CAPM":"BETA", "WACC":"WACC", "CAPBUD":"NPV", "CAPSTR":"D/E", "DIV":"₹", "WC":"CCC"}.get(topic_code,"★")
+    center(symbol, 430, fit(symbol,340,116,54), bg)
 
     title=str(badge_title).upper()
-    title_font=fit_font(title,1000,76,38)
-    centered(title, 590, title_font, white, stroke=2, stroke_fill=(0,0,0))
-    centered("AWARDED TO", 705, font(30), pop)
+    center(title, 785, fit(title,1180,88,42), white, stroke=2, scol=(0,0,0))
+    center("AWARDED TO", 900, F(36), pop)
 
-    # Student name is the hero: large, wrapped if needed, with a bright nameplate.
+    # Name gets the largest, clearest type on the sticker.
     name=str(student_name or "FINANCE STAR").strip()
-    name_lines=wrap_lines(name, font(66), 930)
+    name_lines=wrap(name,F(92),1120)
     if len(name_lines)>2:
-        name_lines=[name[:30].rstrip()+"…"]
-    name_size=66 if max((d.textbbox((0,0),x,font(66))[2] for x in name_lines), default=0)<=930 else 52
-    nf=font(name_size)
-    name_y=755
-    d.rounded_rectangle((115,745,1085,890), radius=34, fill=(255,255,255), outline=pop, width=9)
-    for i,line in enumerate(name_lines[:2]): centered(line, name_y+i*66, nf, bg)
-    centered(f"ROLL NO. {roll}", 910, font(30), (220,232,248))
+        name_lines=wrap(name,F(70),1120)[:2]
+    d.rounded_rectangle((105,955,1295,1160), radius=48, fill=white, outline=pop, width=16)
+    line_height=100 if len(name_lines)==1 else 82
+    first_y=980 if len(name_lines)==1 else 975
+    nf=fit(name_lines[0],1080,94,42)
+    for i,line in enumerate(name_lines):
+        center(line, first_y+i*line_height, fit(line,1080,94,42), bg)
+    center(f"ROLL NO. {roll}", 1175, F(32), white)
 
-    # Performance ribbon and friendly message.
-    d.rounded_rectangle((145,965,1055,1040), radius=28, fill=pop)
-    perf_font=fit_font(perf_title.upper(),850,36,24)
-    centered(perf_title.upper(), 982, perf_font, bg)
-    msg_font=font(27, False)
-    msg_lines=wrap_lines(perf_line, msg_font, 950)
-    for i,line in enumerate(msg_lines[:2]): centered(line, 1060+i*38, msg_font, white)
+    # Bottom performance ribbon and short encouraging message.
+    d.rounded_rectangle((150,1230,1250,1320), radius=38, fill=pop)
+    center(perf_title.upper(), 1245, fit(perf_title.upper(),1000,47,26), bg)
+    center(perf_line, 1365, fit(perf_line,1120,34,22), white)
     return_buf=io.BytesIO(); im.save(return_buf, format="PNG", optimize=True)
-    return return_buf.getvalue(), badge_title, badge_line
+    return return_buf.getvalue(), badge_title, perf_line
 
 # ---------------------------------------------------------------- state
 ss = st.session_state
@@ -644,7 +640,7 @@ with tabs[0]:
             r1, r2, r3, r4, r5 = st.columns(5)
             def rate(score):
                 _student_roll = ss.pick["roll"]
-                _student_name = ss.names.get(normalize_roll(_student_roll), "").strip() or f"Student {_student_roll}"
+                _student_name = ss.names.get(normalize_roll(_student_roll), "").strip() or "FINANCE STAR"
                 _png, _badge, _tagline = make_finance_sticker(_student_name, _student_roll, m, score, fun=(score in ("Good", "Creative", "Keep practising")))
                 _entry = dict(time=datetime.datetime.now().strftime("%d %b %H:%M"), section=sec, roll=_student_roll, name=ss.names.get(normalize_roll(_student_roll), ""), topic=MODNAME[m], type=lv, question=qtext, rating=score, badge=_badge)
                 ss.log.append(_entry)
