@@ -404,7 +404,21 @@ FUN_STICKERS = {
     "WC": [("💧", "CASH FLOW CAPTAIN", "Keeping cash in circulation!"), ("🏃", "CCC SPRINTER", "Collect fast. Pay smart.")]
 }
 
-def make_finance_sticker(student_name, roll, topic_code, performance, fun=False):
+def sticker_fonts():
+    """Find a real TrueType font on this machine (Streamlit Cloud: packages.txt installs fonts-dejavu-core)."""
+    import os, glob
+    bold = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+            "/Library/Fonts/Arial Bold.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf", "C:/Windows/Fonts/arialbd.ttf"]
+    reg = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+           "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+           "/Library/Fonts/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf", "C:/Windows/Fonts/arial.ttf"]
+    bold += sorted(glob.glob("/usr/share/fonts/**/*Bold.ttf", recursive=True))
+    bp = next((x for x in bold if os.path.exists(x)), None)
+    rp = next((x for x in reg if os.path.exists(x)), bp)
+    return bp, rp
+
+def make_finance_sticker(student_name, roll, topic_code, performance, fun=False, xp=None):
     """Create a bold, high-contrast, readable comic-style LIFINLAB sticker PNG."""
     from PIL import Image, ImageDraw, ImageFont
     import random as _random, os
@@ -424,13 +438,15 @@ def make_finance_sticker(student_name, roll, topic_code, performance, fun=False)
     }
     bg, pop, white, pop2 = palettes.get(performance, ((24,35,91), accent, (255,255,255), (255,105,89)))
     im = Image.new("RGB", (W,H), bg); d = ImageDraw.Draw(im)
-    bold_candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"]
-    regular_candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"]
-    bp = next((x for x in bold_candidates if os.path.exists(x)), None)
-    rp = next((x for x in regular_candidates if os.path.exists(x)), bp)
+    bp, rp = sticker_fonts()
     def F(sz, bold=True):
         path = bp if bold else rp
-        return ImageFont.truetype(path, sz) if path else ImageFont.load_default()
+        if path:
+            return ImageFont.truetype(path, sz)
+        try:
+            return ImageFont.load_default(size=sz)   # Pillow 10.1+: a scalable built-in font
+        except TypeError:
+            return ImageFont.load_default()
     def width(txt, f):
         b=d.textbbox((0,0), str(txt), font=f); return b[2]-b[0]
     def fit(txt, maxw, start, minimum=30):
@@ -455,17 +471,18 @@ def make_finance_sticker(student_name, roll, topic_code, performance, fun=False)
     _random.seed(f"{roll}-{topic_code}-{performance}")
     for i in range(54):
         x=_random.randint(95,1305); y=_random.randint(100,1400); r=_random.randint(8,20)
+        if 140<x<1260 and (y<240 or y>760): continue   # keep confetti off the text
         c=_random.choice([pop,pop2,white])
         if i%3==0: d.rounded_rectangle((x-r,y-r,x+r,y+r), radius=5, fill=c)
         else: d.ellipse((x-r,y-r,x+r,y+r), fill=c)
 
     # Top brand ribbon.
     d.rounded_rectangle((130,105,1270,225), radius=55, fill=pop)
-    center("LIFINLAB  •  CORPORATE FINANCE", 140, F(43), bg)
+    center("LIFINLAB  |  CORPORATE FINANCE", 140, F(43), bg)
     # Big comic burst and concept icon.
     d.ellipse((455,260,945,750), fill=pop2, outline=white, width=18)
     d.ellipse((495,300,905,710), fill=pop, outline=bg, width=14)
-    symbol={"TVM":"TIME", "BOND":"BOND", "STOCK":"₹", "RISK":"!", "CAPM":"BETA", "WACC":"WACC", "CAPBUD":"NPV", "CAPSTR":"D/E", "DIV":"₹", "WC":"CCC"}.get(topic_code,"★")
+    symbol={"TVM":"TIME", "BOND":"BOND", "STOCK":"VALUE", "RISK":"RISK", "CAPM":"BETA", "WACC":"WACC", "CAPBUD":"NPV", "CAPSTR":"D/E", "DIV":"PAYOUT", "WC":"CCC"}.get(topic_code,"CF")
     center(symbol, 430, fit(symbol,340,116,54), bg)
 
     title=str(badge_title).upper()
@@ -483,7 +500,7 @@ def make_finance_sticker(student_name, roll, topic_code, performance, fun=False)
     nf=fit(name_lines[0],1080,94,42)
     for i,line in enumerate(name_lines):
         center(line, first_y+i*line_height, fit(line,1080,94,42), bg)
-    center(f"ROLL NO. {roll}", 1175, F(32), white)
+    center(f"ROLL NO. {roll}" + (f"   |   +{xp} XP" if xp else ""), 1175, F(32), white)
 
     # Bottom performance ribbon and short encouraging message.
     d.rounded_rectangle((150,1230,1250,1320), radius=38, fill=pop)
@@ -501,6 +518,37 @@ ss.setdefault("pick", None)
 ss.setdefault("asked", set())
 ss.setdefault("names", {})
 ss.setdefault("latest_sticker", None)
+ss.setdefault("roster_file_id", None)
+ss.setdefault("manual_name", {})
+# Optional: names kept in Streamlit Cloud Secrets (never in the repo). Paste the [names] table from names_secrets.toml.
+if not ss.get("secrets_names_loaded"):
+    try:
+        _sn = st.secrets.get("names", {})
+        for _k, _v in dict(_sn).items():
+            if normalize_roll(_k) and str(_v).strip():
+                ss.names[normalize_roll(_k)] = str(_v).strip()
+    except Exception:
+        pass
+    ss.secrets_names_loaded = True
+
+# ---------------------------------------------------------------- game layer
+POINTS = {"Excellent": 10, "Creative": 8, "Good": 6, "Partial": 3, "Keep practising": 1}
+LEVELS = [(0, "Intern"), (40, "Analyst"), (100, "Associate"), (180, "Treasury Manager"), (280, "Finance Controller"), (400, "CFO")]
+def xp_for(score, level):
+    return POINTS.get(score, 0) + (2 if level == "Apply" else 0)
+def level_of(xp):
+    cur = LEVELS[0]
+    for need, title in LEVELS:
+        if xp >= need: cur = (need, title)
+    nxt = next(((n, t) for n, t in LEVELS if n > xp), None)
+    return cur, nxt
+def who(roll):
+    nm = ss.names.get(normalize_roll(roll), "") or ss.manual_name.get(str(roll), "")
+    return f"{nm} ({roll})" if nm else str(roll)
+def section_of(roll):
+    for k, v in ss.roster.items():
+        if roll in v: return k
+    return "?"
 
 # ---------------------------------------------------------------- faculty lock (optional)
 def _pin():
@@ -522,6 +570,37 @@ if _pin():
                 if _p == _pin(): ss.fac_ok = True; st.rerun()
                 else: st.error("Wrong PIN")
 
+def game_board():
+    df = pd.DataFrame(ss.log)
+    if "xp" not in df: df["xp"] = [POINTS.get(r, 0) for r in df["rating"]]
+    total = int(df["xp"].sum())
+    (need, title), nxt = level_of(total)
+    st.markdown("### 🏆 Class scoreboard")
+    g1, g2, g3, g4 = st.columns(4)
+    g1.metric("Class XP", total)
+    g2.metric("Class level", title)
+    g3.metric("Answers today", len(df))
+    _streak = 0
+    for r in reversed(df["rating"].tolist()):
+        if r in ("Excellent", "Good", "Creative"): _streak += 1
+        else: break
+    g4.metric("Hot streak 🔥", _streak)
+    if nxt:
+        st.progress(min(1.0, (total - need) / (nxt[0] - need)), text=f"{nxt[0] - total} XP to reach {nxt[1]}")
+    else:
+        st.progress(1.0, text="Top level reached: the class is CFO-ready!")
+    a, b = st.columns([1, 1.3])
+    with a:
+        st.markdown("**Section battle**")
+        sb = df.groupby("section")["xp"].sum().sort_values(ascending=False)
+        st.bar_chart(sb, horizontal=True, height=180)
+    with b:
+        st.markdown("**Top 5 explainers**")
+        top = df.groupby("roll").agg(xp=("xp", "sum"), answers=("xp", "size"), stars=("rating", lambda x: int((x == "Excellent").sum()))).sort_values(["xp", "stars"], ascending=False).head(5)
+        medals = ["🥇", "🥈", "🥉", "🏅", "🏅"]
+        for i, (roll, row) in enumerate(top.iterrows()):
+            st.markdown(f"{medals[i]} **{html.escape(who(roll))}** · {int(row.xp)} XP · {int(row.answers)} answer(s)" + (f" · {'🌟' * int(row.stars)}" if row.stars else ""))
+
 st.title("🎓 Corporate Finance · Explain It")
 st.caption("Dr. Shalini Velappan · IIM Tiruchirappalli · every concept, term and practice problem from the course, plus a cold-call picker for class and the Pothigai Sweets revision case")
 
@@ -540,7 +619,7 @@ with tabs[0]:
         st.info('🔒 This tab is for the faculty. Enter the faculty PIN in the sidebar to open it.')
     else:
         _f = st.file_uploader("Upload / replace student roster to display names (CSV or Excel; include Roll number and Name, and preferably Section).", type=["csv", "xlsx"], key="cc_names")
-        if _f is not None:
+        if _f is not None and ss.roster_file_id != getattr(_f, "file_id", _f.name):
             _df = pd.read_csv(_f, dtype=str) if _f.name.lower().endswith(".csv") else pd.read_excel(_f, dtype=str)
             _loaded, _sc, _rc, _nc = load_roster_names(_df)
             if _loaded:
@@ -548,16 +627,21 @@ with tabs[0]:
                     _clean = _df.dropna(subset=[_rc])
                     for _section, _group in _clean.groupby(_sc):
                         ss.roster[str(_section).strip()] = [normalize_roll(x) for x in _group[_rc] if normalize_roll(x)]
-                st.success(f"Loaded { _loaded } student names. Names will be matched using normalized roll numbers.")
-                st.rerun()
+                ss.roster_file_id = getattr(_f, "file_id", _f.name)
             else:
-                st.warning("I couldn't identify both a roll-number column and a student-name column. Please use headers such as 'Roll Number' and 'Student Name'.")
+                st.warning(f"I couldn't find both a roll-number column and a name column. Columns found: {', '.join(map(str, _df.columns))}. Use headers such as 'Roll number' and 'Name'.")
+        if ss.names:
+            _all = sum(ss.roster.values(), [])
+            _hit = sum(1 for r in _all if normalize_roll(r) in ss.names)
+            (st.success if _hit else st.error)(f"Names loaded: {len(ss.names)} · matched to {_hit} of {len(_all)} roll numbers in the roster."
+                                               + ("" if _hit else " The roll numbers in your file don't match the roster: check the roll-number column."))
         c1, c2, c3 = st.columns([1.2, 2.4, 1.4])
         sec = c1.selectbox("Section", ["A", "G", "A + G"] + [k for k in ss.roster if k not in ("A", "G")], key="cc_sec")
         mods = c2.multiselect("Topics", list(MODNAME), default=list(MODNAME), format_func=lambda k: MODNAME[k], key="cc_mods")
         levels = c3.multiselect("Question type", ["Define", "Explain", "Apply"], default=["Explain", "Apply"], key="cc_lv")
         o1, o2, o3 = st.columns(3)
         norepeat = o1.toggle("Don't call the same student twice", value=True)
+        st.toggle("🎰 Spin before picking", value=True, key="cc_spin")
         noq = o2.toggle("Don't repeat a question", value=True)
         showans = o3.toggle("Show answer points straight away", value=False)
         # If a name is available in the uploaded roster, show it automatically.
@@ -568,10 +652,20 @@ with tabs[0]:
         avail_s = [r for r in pool_students if not (norepeat and r in ss.called)]
         avail_q = [q for q in pool_q if not (noq and q[2] in ss.asked)]
         b1, b2, b3 = st.columns([1.3, 1, 1])
+        spin = st.session_state.get("cc_spin", True)
         if b1.button("🎲 Pick a student and a question", type="primary", width="stretch"):
             if not avail_s: st.warning("Everyone in this section has been called. Reset the list in Roster and log.")
             elif not avail_q: st.warning("No questions left for these topics and types. Add topics or reset.")
-            else: ss.pick = dict(roll=random.choice(avail_s), q=random.choice(avail_q), shown=showans)
+            else:
+                if spin and len(avail_s) > 1:
+                    import time as _t
+                    _ph = st.empty()
+                    for _k in range(14):
+                        _r = random.choice(avail_s)
+                        _ph.markdown(f"<div style='text-align:center;font-size:60px;font-weight:850;color:#B05C1A;letter-spacing:3px'>🎰 {html.escape(_r)}</div>", unsafe_allow_html=True)
+                        _t.sleep(0.05 + _k * 0.012)
+                    _ph.empty()
+                ss.pick = dict(roll=random.choice(avail_s), q=random.choice(avail_q), shown=showans)
         if b2.button("🙋 Student absent: pick another", width="stretch") and ss.pick:
             others = [r for r in avail_s if r != ss.pick["roll"]]
             if others: ss.pick["roll"] = random.choice(others)
@@ -582,7 +676,7 @@ with tabs[0]:
         if ss.pick:
             m, lv, qtext, pts, follow = ss.pick["q"]
             _roll = html.escape(str(ss.pick["roll"]))
-            _nm_raw = ss.names.get(normalize_roll(ss.pick["roll"]), "") if shownames else ""
+            _nm_raw = (ss.names.get(normalize_roll(ss.pick["roll"]), "") if shownames else "") or ss.manual_name.get(str(ss.pick["roll"]), "")
             _nm = html.escape(str(_nm_raw).strip())
             _same = [
                 r for r in pool_students
@@ -629,7 +723,11 @@ with tabs[0]:
                     """,
                     unsafe_allow_html=True
                 )
-            st.markdown(f"<p style='text-align:center'><span class='tag' style='background:{LEVEL_COL[lv]}'>{lv}</span><span class='tag' style='background:#5B6075'>{MODNAME[m]}</span></p>", unsafe_allow_html=True)
+            if not _nm:
+                _typed = st.text_input("Name not in the roster? Type it for the sticker (kept for this session only)", key=f"mn_{ss.pick['roll']}")
+                if _typed.strip(): ss.manual_name[str(ss.pick["roll"])] = _typed.strip()
+            _bonus = " · Apply question: +2 bonus XP" if lv == "Apply" else ""
+            st.markdown(f"<p style='text-align:center'><span class='tag' style='background:{LEVEL_COL[lv]}'>{lv}</span><span class='tag' style='background:#5B6075'>{MODNAME[m]}</span><span class='tag' style='background:#1E7A45'>Up to {POINTS['Excellent'] + (2 if lv == 'Apply' else 0)} XP{_bonus}</span></p>", unsafe_allow_html=True)
             st.markdown(f"<div style='text-align:center;font-size:32px;font-weight:700;color:#33384D;line-height:1.3;margin:10px 0 8px'>{qtext}</div>", unsafe_allow_html=True)
             with st.expander("✅ What a good answer includes", expanded=ss.pick.get("shown", False)):
                 for p in pts: st.markdown(f"- {p}")
@@ -640,9 +738,12 @@ with tabs[0]:
             r1, r2, r3, r4, r5 = st.columns(5)
             def rate(score):
                 _student_roll = ss.pick["roll"]
-                _student_name = ss.names.get(normalize_roll(_student_roll), "").strip() or "FINANCE STAR"
-                _png, _badge, _tagline = make_finance_sticker(_student_name, _student_roll, m, score, fun=(score in ("Good", "Creative", "Keep practising")))
-                _entry = dict(time=datetime.datetime.now().strftime("%d %b %H:%M"), section=sec, roll=_student_roll, name=ss.names.get(normalize_roll(_student_roll), ""), topic=MODNAME[m], type=lv, question=qtext, rating=score, badge=_badge)
+                _student_name = (ss.names.get(normalize_roll(_student_roll), "") or ss.manual_name.get(str(_student_roll), "")).strip() or "FINANCE STAR"
+                _xp = xp_for(score, lv)
+                _png, _badge, _tagline = make_finance_sticker(_student_name, _student_roll, m, score, fun=(score in ("Good", "Creative", "Keep practising")), xp=_xp)
+                _entry = dict(time=datetime.datetime.now().strftime("%d %b %H:%M"), section=section_of(_student_roll) if sec == "A + G" else sec, roll=_student_roll,
+                              name=_student_name if _student_name != "FINANCE STAR" else "", topic=MODNAME[m], type=lv, question=qtext, rating=score, badge=_badge, xp=_xp)
+                ss.celebrate = dict(xp=_xp, who=_student_name if _student_name != "FINANCE STAR" else _student_roll, score=score)
                 ss.log.append(_entry)
                 ss.latest_sticker = dict(png=_png, filename=f"LIFINLAB_{_student_roll}_{m}_{score.replace(' ', '_')}.png", name=_student_name, badge=_badge, topic=MODNAME[m], rating=score, tagline=_tagline)
                 ss.called.add(_student_roll); ss.asked.add(qtext); ss.pick = None
@@ -652,6 +753,13 @@ with tabs[0]:
             if r4.button("🌱 Keep practising", width="stretch"): rate("Keep practising"); st.rerun()
             if r5.button("🚀 Creative", width="stretch"): rate("Creative"); st.rerun()
             if st.button("⏭️ Skip (don't log)", width="stretch"): ss.pick = None; st.rerun()
+        if ss.get("celebrate"):
+            _c = ss.celebrate
+            st.toast(f"+{_c['xp']} XP for {_c['who']}!", icon="🏆")
+            if _c["score"] == "Excellent": st.balloons()
+            ss.celebrate = None
+        if ss.log:
+            game_board()
         if ss.latest_sticker:
             st.markdown("### 🎉 Latest personalised finance sticker")
             _ls = ss.latest_sticker
@@ -792,7 +900,7 @@ with tabs[7]:
         st.info('🔒 This tab is for the faculty. Enter the faculty PIN in the sidebar to open it.')
     else:
         st.subheader("Roster")
-        st.caption("Built in: registration numbers only (no names or marks) for PGP Sections A and G and PGPM-HR. To show names, upload your roster file each class: columns Section, Roll number, Name (CSV or Excel). Names stay only in this browser session and are never saved in the app.")
+        st.caption("Built in: registration numbers only (no names or marks) for PGP Sections A and G and PGPM-HR. To show names, either upload your roster file each class (columns Section, Roll number, Name) or paste the [names] table into the app's Secrets on Streamlit Cloud once. Names are never stored in the code.")
         cols = st.columns(len(ss.roster) or 1)
         for col, (k, v) in zip(cols, ss.roster.items()):
             col.metric(f"Section {k}", f"{len(v)} students", f"{len([r for r in v if r in ss.called])} called")
@@ -800,7 +908,7 @@ with tabs[7]:
         f = up1.file_uploader("Upload a roster (CSV or Excel)", type=["csv", "xlsx"])
         name = up2.text_input("Section name for this file", value="")
         if f is not None:
-            df = pd.read_csv(f, dtype=str) if f.name.endswith(".csv") else pd.read_excel(f, dtype=str)
+            df = pd.read_csv(f, dtype=str) if f.name.lower().endswith(".csv") else pd.read_excel(f, dtype=str)
             loaded, sc, rc, nc = load_roster_names(df)
             df = df.dropna(subset=[rc]) if rc else df
             if sc:
@@ -814,6 +922,8 @@ with tabs[7]:
                 st.info("No Section column found: type a section name to load this file.")
         if st.button("♻️ Reset 'already called' and asked questions"):
             ss.called = set(); ss.asked = set(); st.rerun()
+        if st.button("🧹 Reset the scoreboard and log (new class)"):
+            ss.log = []; ss.latest_sticker = None; st.rerun()
         st.subheader("Participation log")
         if ss.log:
             df = pd.DataFrame(ss.log)
