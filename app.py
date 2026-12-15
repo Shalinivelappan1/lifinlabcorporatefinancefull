@@ -372,36 +372,171 @@ def load_roster_names(df):
     return loaded, section_col, roll_col, name_col
 
 # ---------------------------------------------------------------- personalised recognition stickers
+# ---------------------------------------------------------------- sticker icons (drawn, no image files or emoji fonts needed)
+import math as _m
+def draw_icon(d, key, cx, cy, s, ink, acc, wht):
+    """Draw a simple flat icon centred at (cx, cy); s ~ half-size in px."""
+    L = lambda pts: [(cx + x * s, cy + y * s) for x, y in pts]
+    E = lambda x0, y0, x1, y1: (cx + x0 * s, cy + y0 * s, cx + x1 * s, cy + y1 * s)
+    w = max(4, int(s * 0.07))
+    if key == "rocket":
+        d.polygon(L([(-.28, .55), (-.62, .9), (-.28, .25)]), fill=acc)
+        d.polygon(L([(.28, .55), (.62, .9), (.28, .25)]), fill=acc)
+        d.polygon(L([(-.18, .62), (0, 1.0), (.18, .62)]), fill=(255, 120, 60))
+        d.polygon(L([(0, -.95), (.3, -.5), (.3, .62), (-.3, .62), (-.3, -.5)]), fill=wht, outline=ink, width=w)
+        d.ellipse(E(-.16, -.32, .16, 0), fill=acc, outline=ink, width=w)
+    elif key == "crown":
+        d.polygon(L([(-.8, .45), (-.8, -.35), (-.4, .05), (0, -.6), (.4, .05), (.8, -.35), (.8, .45)]), fill=acc, outline=ink, width=w)
+        d.rectangle(E(-.8, .45, .8, .65), fill=ink)
+        for x, y in [(-.8, -.35), (0, -.6), (.8, -.35)]: d.ellipse(E(x - .11, y - .11, x + .11, y + .11), fill=wht, outline=ink, width=w)
+        for x in (-.45, 0, .45): d.ellipse(E(x - .08, .17, x + .08, .33), fill=(255, 105, 89))
+    elif key == "trophy":
+        d.arc(E(-.82, -.62, -.2, .1), 90, 270, fill=ink, width=w * 2); d.arc(E(.2, -.62, .82, .1), 270, 90, fill=ink, width=w * 2)
+        d.chord(E(-.55, -1.0, .55, .25), 0, 180, fill=acc, outline=ink, width=w)
+        d.rectangle(E(-.55, -.7, .55, -.37), fill=acc); d.line(L([(-.55, -.7), (.55, -.7)]), fill=ink, width=w)
+        d.rectangle(E(-.1, .25, .1, .55), fill=ink); d.rectangle(E(-.45, .55, .45, .78), fill=ink)
+        d.polygon(L([(0, -.6), (.07, -.45), (.22, -.45), (.1, -.35), (.15, -.2), (0, -.29), (-.15, -.2), (-.1, -.35), (-.22, -.45), (-.07, -.45)]), fill=wht)
+    elif key == "bolt":
+        d.polygon(L([(.15, -1.0), (-.55, .1), (-.05, .1), (-.25, 1.0), (.55, -.2), (.05, -.2), (.3, -1.0)]), fill=acc, outline=ink, width=w)
+    elif key == "fire":
+        d.polygon(L([(0, -1.0), (.45, -.35), (.65, .25), (.45, .75), (0, .95), (-.45, .75), (-.65, .25), (-.45, -.35), (-.15, -.1)]), fill=(255, 105, 60), outline=ink, width=w)
+        d.polygon(L([(0, -.25), (.28, .25), (.3, .6), (0, .8), (-.3, .6), (-.28, .25)]), fill=acc)
+    elif key == "star":
+        pts = [(_m.cos(_m.radians(-90 + i * 36)) * (.95 if i % 2 == 0 else .42), _m.sin(_m.radians(-90 + i * 36)) * (.95 if i % 2 == 0 else .42)) for i in range(10)]
+        d.polygon(L(pts), fill=acc, outline=ink, width=w)
+    elif key == "coins":
+        for i, (x, y) in enumerate([(-.35, .45), (-.35, .2), (-.35, -.05), (.3, .45), (.3, .2)]):
+            d.ellipse(E(x - .42, y - .17, x + .42, y + .17), fill=acc, outline=ink, width=w)
+        d.ellipse(E(-.15, -.95, .65, -.15), fill=acc, outline=ink, width=w); d.ellipse(E(.05, -.75, .45, -.35), outline=ink, width=w)
+    elif key == "chart":
+        for i, h in enumerate([.35, .6, .95]):
+            x = -.65 + i * .5; d.rectangle(E(x, .8 - h, x + .32, .8), fill=acc, outline=ink, width=w)
+        d.line(L([(-.8, .2), (-.3, -.1), (.1, .05), (.75, -.7)]), fill=ink, width=w * 2)
+        d.polygon(L([(.85, -.85), (.45, -.78), (.78, -.45)]), fill=ink)
+        d.line(L([(-.85, .82), (.9, .82)]), fill=ink, width=w)
+    elif key == "umbrella":
+        d.pieslice(E(-.9, -.85, .9, .75), 180, 360, fill=acc, outline=ink, width=w)
+        for x in (-.3, .3): d.line(L([(x, -.05), (x * .6, -.82)]), fill=ink, width=w)
+        d.line(L([(0, -.05), (0, .65)]), fill=ink, width=w * 2); d.arc(E(-.3, .45, .02, .85), 0, 180, fill=ink, width=w * 2)
+        for x, y in [(-.7, .5), (.65, .3), (.55, .75)]: d.polygon(L([(x, y - .14), (x + .07, y), (x, y + .06), (x - .07, y)]), fill=(111, 213, 255))
+    elif key == "target":
+        for r, c in [(.9, wht), (.68, (255, 105, 89)), (.46, wht), (.24, (255, 105, 89))]: d.ellipse(E(-r, -r, r, r), fill=c, outline=ink, width=w)
+        d.line(L([(.05, -.05), (.95, -.95)]), fill=ink, width=w * 2); d.polygon(L([(.8, -1.0), (1.0, -1.0), (1.0, -.8)]), fill=acc)
+    elif key == "scales":
+        d.line(L([(0, -.85), (0, .7)]), fill=ink, width=w * 2); d.rectangle(E(-.4, .7, .4, .85), fill=ink)
+        d.line(L([(-.75, -.55), (.75, -.55)]), fill=ink, width=w * 2)
+        for x in (-.75, .75):
+            d.line(L([(x, -.55), (x - .25, .05)]), fill=ink, width=w); d.line(L([(x, -.55), (x + .25, .05)]), fill=ink, width=w)
+            d.chord(E(x - .32, -.15, x + .32, .25), 0, 180, fill=acc, outline=ink, width=w)
+        d.ellipse(E(-.12, -.97, .12, -.73), fill=acc, outline=ink, width=w)
+    elif key == "bulb":
+        for a in range(-150, -20, 32): d.line(L([(_m.cos(_m.radians(a)) * .75, _m.sin(_m.radians(a)) * .75 - .2), (_m.cos(_m.radians(a)) * 1.0, _m.sin(_m.radians(a)) * 1.0 - .2)]), fill=acc, width=w)
+        d.ellipse(E(-.5, -.75, .5, .25), fill=acc, outline=ink, width=w)
+        d.rectangle(E(-.24, .2, .24, .55), fill=wht, outline=ink, width=w); d.line(L([(-.24, .38), (.24, .38)]), fill=ink, width=w)
+        d.arc(E(-.15, -.4, .15, -.1), 200, 340, fill=ink, width=w)
+    elif key == "hourglass":
+        d.rectangle(E(-.6, -.95, .6, -.8), fill=ink); d.rectangle(E(-.6, .8, .6, .95), fill=ink)
+        d.polygon(L([(-.5, -.8), (.5, -.8), (.08, 0), (.5, .8), (-.5, .8), (-.08, 0)]), fill=wht, outline=ink, width=w)
+        d.polygon(L([(-.32, -.55), (.32, -.55), (0, -.05)]), fill=acc); d.polygon(L([(0, .3), (.4, .8), (-.4, .8)]), fill=acc)
+    elif key == "drop":
+        d.polygon(L([(0, -1.0), (.55, -.05), (.6, .3), (.45, .7), (0, .92), (-.45, .7), (-.6, .3), (-.55, -.05)]), fill=(111, 213, 255), outline=ink, width=w)
+        d.arc(E(-.4, -.05, .05, .65), 100, 200, fill=wht, width=w * 2)
+    elif key == "shades":
+        d.rounded_rectangle(E(-.95, -.3, -.1, .3), radius=int(s * .15), fill=ink); d.rounded_rectangle(E(.1, -.3, .95, .3), radius=int(s * .15), fill=ink)
+        d.line(L([(-.1, -.15), (.1, -.15)]), fill=ink, width=w * 2)
+        d.line(L([(-.8, -.15), (-.55, -.15)]), fill=wht, width=w); d.line(L([(.25, -.15), (.5, -.15)]), fill=wht, width=w)
+        d.arc(E(-.35, .3, .35, .85), 20, 160, fill=ink, width=w * 2)
+    elif key == "bird":
+        d.pieslice(E(.25, -1.0, 1.0, -.25), 180, 360, fill=(255, 150, 60))
+        for ang in (200, 235, 270, 305, 340):
+            r = _m.radians(ang); d.line(L([(.62 + _m.cos(r) * .45, -.62 + _m.sin(r) * .45), (.62 + _m.cos(r) * .62, -.62 + _m.sin(r) * .62)]), fill=(255, 150, 60), width=w)
+        d.ellipse(E(-.75, -.45, .45, .75), fill=acc, outline=ink, width=w)
+        d.chord(E(-.6, .0, .15, .6), 0, 180, fill=wht, outline=ink, width=w)
+        d.polygon(L([(.4, -.05), (.85, .1), (.4, .25)]), fill=(255, 120, 60), outline=ink, width=w)
+        d.ellipse(E(.02, -.22, .24, 0), fill=wht, outline=ink, width=w); d.ellipse(E(.09, -.15, .18, -.06), fill=ink)
+        d.line(L([(-.2, .75), (-.2, .95)]), fill=ink, width=w); d.line(L([(.1, .75), (.1, .95)]), fill=ink, width=w)
+    elif key == "brain":
+        for x, y, r in [(-.35, -.3, .42), (.3, -.35, .42), (-.45, .2, .4), (.38, .22, .4), (0, -.55, .35), (-.02, .3, .38)]:
+            d.ellipse(E(x - r, y - r, x + r, y + r), fill=(255, 190, 220), outline=ink, width=w)
+        d.line(L([(0, -.85), (0, .6)]), fill=ink, width=w)
+    elif key == "mic":
+        d.rounded_rectangle(E(-.3, -.95, .3, .15), radius=int(s * .3), fill=acc, outline=ink, width=w)
+        d.arc(E(-.55, -.4, .55, .45), 0, 180, fill=ink, width=w * 2); d.line(L([(0, .45), (0, .8)]), fill=ink, width=w * 2)
+        d.rectangle(E(-.35, .8, .35, .92), fill=ink)
+    elif key == "cup":
+        d.rounded_rectangle(E(-.6, -.35, .4, .65), radius=int(s * .15), fill=wht, outline=ink, width=w)
+        d.arc(E(.2, -.2, .75, .4), 270, 90, fill=ink, width=w * 2); d.rectangle(E(-.6, -.35, .4, -.15), fill=(176, 106, 50))
+        for x in (-.35, -.05, .25): d.arc(E(x - .12, -1.0, x + .12, -.45), 90, 270, fill=wht, width=w)
+        d.ellipse(E(-.8, .62, .6, .85), outline=ink, width=w)
+    else:  # medal
+        d.polygon(L([(-.45, -1.0), (-.1, -1.0), (.1, -.2), (-.2, -.2)]), fill=(255, 105, 89)); d.polygon(L([(.45, -1.0), (.1, -1.0), (-.1, -.2), (.2, -.2)]), fill=(111, 213, 255))
+        d.ellipse(E(-.55, -.35, .55, .75), fill=acc, outline=ink, width=w)
+        pts = [(_m.cos(_m.radians(-90 + i * 36)) * (.32 if i % 2 == 0 else .14), .2 + _m.sin(_m.radians(-90 + i * 36)) * (.32 if i % 2 == 0 else .14)) for i in range(10)]
+        d.polygon(L(pts), fill=wht)
+
+ICON_KEYS = ["rocket", "crown", "trophy", "bolt", "fire", "star", "coins", "chart", "umbrella", "target", "scales", "bulb", "hourglass", "drop", "shades", "bird", "brain", "mic", "cup", "medal"]
+
 STICKER_BADGES = {
-    "TVM": ("⏳", "TIME TRAVELLER", "You made time value work for you!"),
-    "BOND": ("📈", "BOND BOSS", "Yielding brilliant thinking!"),
-    "STOCK": ("💎", "VALUATION VIRTUOSO", "You spotted what a share is worth!"),
-    "RISK": ("🛡️", "RISK DETECTIVE", "You spotted the risk behind the numbers!"),
-    "CAPM": ("🦅", "BETA HAWK", "You have an eye for market risk!"),
-    "WACC": ("🧠", "WACC ATTACK", "Cost of capital? Crushed it!"),
-    "CAPBUD": ("🚀", "NPV NINJA", "You think in value-creating projects!"),
-    "CAPSTR": ("⚖️", "CAPITAL STRUCTURE PRO", "Balancing debt, equity and risk!"),
-    "DIV": ("💸", "DIVIDEND DETECTIVE", "You know when cash should flow!"),
-    "WC": ("💧", "CASH FLOW CAPTAIN", "Keeping the business moving!")
+    "TVM": ("hourglass", "TIME TRAVELLER", "You made time value work for you!"),
+    "BOND": ("shades", "BOND. JAMES BOND.", "Licensed to discount."),
+    "STOCK": ("coins", "VALUATION VIRTUOSO", "You spotted what a share is worth!"),
+    "RISK": ("umbrella", "RISK DETECTIVE", "You spotted the risk behind the numbers!"),
+    "CAPM": ("target", "BETA HAWK", "You have an eye for market risk!"),
+    "WACC": ("scales", "WACC ATTACK", "Cost of capital? Crushed it!"),
+    "CAPBUD": ("rocket", "NPV NINJA", "You think in value-creating projects!"),
+    "CAPSTR": ("bolt", "LEVERAGE LEGEND", "Balancing debt, equity and risk!"),
+    "DIV": ("coins", "DIVIDEND DON", "You know when cash should flow!"),
+    "WC": ("drop", "CASH FLOW CAPTAIN", "Keeping the business moving!")
 }
+FUN_STICKERS = {
+    "TVM": [("hourglass", "COMPOUNDING CHAMP", "Interest on interest. Mind blown!"), ("rocket", "RULE OF 72 RACER", "Doubled the money, halved the doubt."),
+            ("cup", "CHAI NOW OR CHAI LATER?", "A cup today beats a cup tomorrow."), ("bulb", "PRESENT VALUE PRODIGY", "Bringing the future home.")],
+    "BOND": [("shades", "BOND. JAMES BOND.", "Licensed to discount."), ("chart", "YIELD WHISPERER", "Rates up, prices down. Got it."),
+             ("umbrella", "DURATION DEFENDER", "Ready for any rate storm."), ("medal", "COUPON COLLECTOR", "Clipping coupons like a pro.")],
+    "STOCK": [("coins", "PVGO PROPHET", "Sees growth before it grows."), ("chart", "GORDON GROWTH GURU", "g below Ke. Always."),
+              ("bulb", "MANGO TREE VALUER", "Values the fruit, not the wood."), ("star", "DIVIDEND DETECTIVE", "Following the cash trail.")],
+    "RISK": [("umbrella", "DIVERSIFICATION DYNAMO", "Never all eggs in one basket."), ("brain", "SIGMA SLAYER", "Tamed the standard deviation."),
+             ("shades", "RISK? I CHECKED.", "Cool, calm and correlated."), ("target", "CORRELATION CRUSADER", "Rho below one, risk on the run.")],
+    "CAPM": [("target", "BETA BOSS", "Market moves? I noticed."), ("chart", "SML SURFER", "Riding the security market line."),
+             ("bolt", "ALPHA HUNTER", "Spotted the mispricing!"), ("mic", "CAPM CROONER", "Rf + beta x MRP, on repeat.")],
+    "WACC": [("scales", "HURDLE RATE HERO", "Only value-creators get in."), ("brain", "THE RELEVERATOR", "Unlevered. Relevered. Delivered."),
+             ("target", "12% TRAP DODGER", "Relevered before weighting!"), ("crown", "COST OF CAPITAL ROYALTY", "Rules the hurdle rate.")],
+    "CAPBUD": [("rocket", "IRR ROCKET", "Ready for launch, subject to NPV!"), ("bulb", "SUNK COST SURVIVOR", "Let sunk costs stay sunk."),
+               ("drop", "WORKING CAPITAL WHISPERER", "Remembered Year 0 AND Year 5."), ("trophy", "NPV NINJA", "Discounting doubts since today!")],
+    "CAPSTR": [("scales", "DEBT-EQUITY DIPLOMAT", "Keeping the balance!"), ("bolt", "LEVERAGE LEGEND", "Magnified, with a seatbelt."),
+               ("umbrella", "BAD-YEAR BODYGUARD", "Checked coverage first."), ("shades", "TAX SHIELD TITAN", "t x D and chill.")],
+    "DIV": [("coins", "DIVIDEND DON", "Cash is the main character!"), ("cup", "BUYBACK BOUNCER", "Not above value, my friend."),
+            ("hourglass", "LINTNER LAW-KEEPER", "Smooth, steady, sensible."), ("star", "PAYOUT PRO", "Knows when cash should flow.")],
+    "WC": [("drop", "CASH FLOW CAPTAIN", "Keeping cash in circulation!"), ("hourglass", "CCC SPRINTER", "Collect fast. Pay smart."),
+           ("coins", "HOLD-WAIT-DELAY HERO", "Mastered the cash cycle."), ("fire", "LIQUIDITY LIFEGUARD", "No business drowns on your watch.")]
+}
+# automatic bonus awards: (icon, title, line, bonus XP)
+SPECIAL_AWARDS = {
+    "triple": ("crown", "TRIPLE CROWN", "Third gold star today!", 5),
+    "unstoppable": ("rocket", "UNSTOPPABLE", "Five great answers in a row!", 5),
+    "hattrick": ("fire", "HAT-TRICK HERO", "Three great answers in a row!", 3),
+    "comeback": ("medal", "COMEBACK KID", "From 'getting there' to great!", 3),
+    "early": ("bird", "EARLY BIRD", "First answer of the class!", 2),
+    "formula": ("bolt", "FORMULA WHISPERER", "Numbers obey you.", 0),
+}
+# awards the faculty can hand out any time
+FUNNY_AWARDS = [
+    ("mic", "MIC DROP MOMENT", "That answer deserved applause."), ("cup", "CHAI AND CAPM CHAMPION", "Sharp even before the tea break."),
+    ("brain", "BIG BRAIN ENERGY", "Thinking three steps ahead."), ("shades", "COOLEST HEAD IN THE ROOM", "Calm under cold-call pressure."),
+    ("bulb", "AHA! MOMENT MAKER", "Lit up the whole class."), ("star", "MOST LIKELY TO BE CFO", "Future boardroom material."),
+    ("crown", "FUTURE FINANCE MINISTER", "Budget speech loading..."), ("trophy", "CLASS MVP", "Most Valuable Participant."),
+    ("bolt", "QUICK-DRAW CALCULATOR", "Faster than an Excel recalc."), ("fire", "ON FIRE", "Too hot for a cold call!"),
+    ("target", "BULLSEYE", "Nailed it, first try."), ("umbrella", "BRAVE ATTEMPT", "Walked into the storm and tried."),
+    ("bird", "HALWA HEDGE-FUND MANAGER", "Sweet returns, smart risks."), ("coins", "SPREADSHEET SAMURAI", "Slices numbers cleanly."),
+    ("rocket", "THINKS IN NPV", "Every decision, discounted."), ("medal", "BEST QUESTION ASKED", "Curiosity creates value."),
+]
+
 PERFORMANCE_STICKERS = {
     "Excellent": ("GOLD STAR", "Outstanding thinking. Keep raising the bar!", (255, 211, 105)),
     "Good": ("SOLID PROGRESS", "Good attempt! Keep connecting the concepts.", (116, 190, 164)),
     "Partial": ("COMEBACK LOADING", "You are getting there. Practise one more example!", (126, 174, 225)),
     "Keep practising": ("RISING STAR", "Thank you for trying. Every attempt helps you grow!", (177, 145, 218)),
     "Creative": ("OUT-OF-THE-BOX THINKER", "Interesting perspective! Keep questioning.", (244, 164, 112))
-}
-FUN_STICKERS = {
-    "TVM": [("⏳", "TIME TRAVELLER", "Your money has a future!"), ("🕰️", "COMPOUNDING CHAMP", "Interest on interest. Mind blown!")],
-    "BOND": [("📈", "YIELD HUNTER", "You and yields are bonding!"), ("🕶️", "BOND BOSS", "Cool under changing rates.")],
-    "STOCK": [("💎", "VALUE SPOTTER", "Not every price is a bargain!"), ("🦈", "MARKET MIND", "Swimming past the market noise.")],
-    "RISK": [("🕵️", "ASSUMPTION HUNTER", "But what are we assuming?"), ("🛡️", "RISK? I CHECKED.", "Diversification is my superpower.")],
-    "CAPM": [("🦅", "BETA HAWK", "Market moves? I noticed."), ("📡", "MARKET RADAR", "Tuned in to systematic risk.")],
-    "WACC": [("🧠", "WACC ATTACK!", "I came. I calculated. I conquered."), ("🎯", "HURDLE RATE HERO", "Only value-creating projects get in.")],
-    "CAPBUD": [("🥷", "NPV NINJA", "Discounting doubts since today!"), ("🚀", "IRR ROCKET", "Ready for launch, subject to NPV!")],
-    "CAPSTR": [("⚖️", "DEBT-EQUITY DIPLOMAT", "Keeping the balance!"), ("🧯", "LEVERAGE LOGGER", "Checking the downside before borrowing.")],
-    "DIV": [("💸", "CASH IS THE MAIN CHARACTER", "Payout policy matters!"), ("🔍", "DIVIDEND DETECTIVE", "Following the cash trail.")],
-    "WC": [("💧", "CASH FLOW CAPTAIN", "Keeping cash in circulation!"), ("🏃", "CCC SPRINTER", "Collect fast. Pay smart.")]
 }
 
 def sticker_fonts():
@@ -418,7 +553,7 @@ def sticker_fonts():
     rp = next((x for x in reg if os.path.exists(x)), bp)
     return bp, rp
 
-def make_finance_sticker(student_name, roll, topic_code, performance, fun=False, xp=None):
+def make_finance_sticker(student_name, roll, topic_code, performance, fun=False, xp=None, award=None, bonus=None):
     """Create a bold, high-contrast, readable comic-style LIFINLAB sticker PNG."""
     from PIL import Image, ImageDraw, ImageFont
     import random as _random, os
@@ -428,6 +563,8 @@ def make_finance_sticker(student_name, roll, topic_code, performance, fun=False,
     if fun:
         options = FUN_STICKERS.get(topic_code, [(badge_icon, badge_title, badge_line)])
         badge_icon, badge_title, badge_line = _random.choice(options)
+    if award:
+        badge_icon, badge_title, badge_line = award[:3]
 
     palettes = {
         "Excellent": ((24, 35, 91), (255, 205, 54), (255,255,255), (255,105,89)),
@@ -482,8 +619,12 @@ def make_finance_sticker(student_name, roll, topic_code, performance, fun=False,
     # Big comic burst and concept icon.
     d.ellipse((455,260,945,750), fill=pop2, outline=white, width=18)
     d.ellipse((495,300,905,710), fill=pop, outline=bg, width=14)
-    symbol={"TVM":"TIME", "BOND":"BOND", "STOCK":"VALUE", "RISK":"RISK", "CAPM":"BETA", "WACC":"WACC", "CAPBUD":"NPV", "CAPSTR":"D/E", "DIV":"PAYOUT", "WC":"CCC"}.get(topic_code,"CF")
-    center(symbol, 430, fit(symbol,340,116,54), bg)
+    draw_icon(d, badge_icon, 700, 505, 150, bg, pop2, white)
+    if bonus:
+        d.ellipse((1035,255,1255,475), fill=pop2, outline=white, width=10)
+        center_x = 1145
+        for txt, yy, sz in (("BONUS", 305, 40), (f"+{bonus} XP", 355, 52)):
+            f_ = F(sz); d.text((center_x - width(txt, f_) // 2, yy), txt, font=f_, fill=bg)
 
     title=str(badge_title).upper()
     center(title, 785, fit(title,1180,88,42), white, stroke=2, scol=(0,0,0))
@@ -717,14 +858,14 @@ with tabs[0]:
                         <div style="font-size:54px;font-weight:850;color:#213F9A;
                                     letter-spacing:2px;line-height:1.2">{_roll}</div>
                         <div style="font-size:14px;color:#8A4B08;margin-top:8px">
-                            Upload a roster with Section, Roll number and Name to display student names.
+                            No name for this roll number. Type it below, or load all names once in the app's Secrets (PRIVATE_names_secrets.toml) or upload the roster.
                         </div>
                     </div>
                     """,
                     unsafe_allow_html=True
                 )
             if not _nm:
-                _typed = st.text_input("Name not in the roster? Type it for the sticker (kept for this session only)", key=f"mn_{ss.pick['roll']}")
+                _typed = st.text_input("✍️ Student's name for the sticker (type it, then rate)", key=f"mn_{ss.pick['roll']}")
                 if _typed.strip(): ss.manual_name[str(ss.pick["roll"])] = _typed.strip()
             _bonus = " · Apply question: +2 bonus XP" if lv == "Apply" else ""
             st.markdown(f"<p style='text-align:center'><span class='tag' style='background:{LEVEL_COL[lv]}'>{lv}</span><span class='tag' style='background:#5B6075'>{MODNAME[m]}</span><span class='tag' style='background:#1E7A45'>Up to {POINTS['Excellent'] + (2 if lv == 'Apply' else 0)} XP{_bonus}</span></p>", unsafe_allow_html=True)
@@ -738,14 +879,33 @@ with tabs[0]:
             r1, r2, r3, r4, r5 = st.columns(5)
             def rate(score):
                 _student_roll = ss.pick["roll"]
+                _typed_now = str(ss.get(f"mn_{_student_roll}", "") or "").strip()
+                if _typed_now: ss.manual_name[str(_student_roll)] = _typed_now
                 _student_name = (ss.names.get(normalize_roll(_student_roll), "") or ss.manual_name.get(str(_student_roll), "")).strip() or "FINANCE STAR"
                 _xp = xp_for(score, lv)
-                _png, _badge, _tagline = make_finance_sticker(_student_name, _student_roll, m, score, fun=(score in ("Good", "Creative", "Keep practising")), xp=_xp)
+                _great = score in ("Excellent", "Good", "Creative")
+                _streak = 0
+                for _e in reversed(ss.log):
+                    if _e["rating"] in ("Excellent", "Good", "Creative"): _streak += 1
+                    else: break
+                _streak = _streak + 1 if _great else 0
+                _mine = [e for e in ss.log if e["roll"] == _student_roll]
+                _sp = None
+                if score == "Excellent" and sum(e["rating"] == "Excellent" for e in _mine) == 2: _sp = "triple"
+                elif _great and _streak >= 5 and _streak % 5 == 0: _sp = "unstoppable"
+                elif _great and _streak == 3: _sp = "hattrick"
+                elif _great and _mine and _mine[-1]["rating"] in ("Partial", "Keep practising"): _sp = "comeback"
+                elif not ss.log: _sp = "early"
+                elif lv == "Apply" and score == "Excellent": _sp = "formula"
+                _award = SPECIAL_AWARDS[_sp][:3] if _sp else None
+                _bonus = SPECIAL_AWARDS[_sp][3] if _sp else 0
+                _xp += _bonus
+                _png, _badge, _tagline = make_finance_sticker(_student_name, _student_roll, m, score, fun=(score in ("Good", "Creative", "Keep practising")), xp=_xp, award=_award, bonus=_bonus or None)
                 _entry = dict(time=datetime.datetime.now().strftime("%d %b %H:%M"), section=section_of(_student_roll) if sec == "A + G" else sec, roll=_student_roll,
                               name=_student_name if _student_name != "FINANCE STAR" else "", topic=MODNAME[m], type=lv, question=qtext, rating=score, badge=_badge, xp=_xp)
-                ss.celebrate = dict(xp=_xp, who=_student_name if _student_name != "FINANCE STAR" else _student_roll, score=score)
+                ss.celebrate = dict(xp=_xp, who=_student_name if _student_name != "FINANCE STAR" else _student_roll, score=score, special=_award[1] if _award else None)
                 ss.log.append(_entry)
-                ss.latest_sticker = dict(png=_png, filename=f"LIFINLAB_{_student_roll}_{m}_{score.replace(' ', '_')}.png", name=_student_name, badge=_badge, topic=MODNAME[m], rating=score, tagline=_tagline)
+                ss.latest_sticker = dict(roll=_student_roll, topic_code=m, score=score, xp=_xp, award=_award, bonus=_bonus, png=_png, filename=f"LIFINLAB_{_student_roll}_{m}_{score.replace(' ', '_')}.png", name=_student_name, badge=_badge, topic=MODNAME[m], rating=score, tagline=_tagline)
                 ss.called.add(_student_roll); ss.asked.add(qtext); ss.pick = None
             if r1.button("🌟 Excellent", width="stretch"): rate("Excellent"); st.rerun()
             if r2.button("👏 Good", width="stretch"): rate("Good"); st.rerun()
@@ -755,8 +915,8 @@ with tabs[0]:
             if st.button("⏭️ Skip (don't log)", width="stretch"): ss.pick = None; st.rerun()
         if ss.get("celebrate"):
             _c = ss.celebrate
-            st.toast(f"+{_c['xp']} XP for {_c['who']}!", icon="🏆")
-            if _c["score"] == "Excellent": st.balloons()
+            st.toast(f"+{_c['xp']} XP for {_c['who']}!" + (f"  Bonus award: {_c['special']}!" if _c.get("special") else ""), icon="🏆")
+            if _c["score"] == "Excellent" or _c.get("special"): st.balloons()
             ss.celebrate = None
         if ss.log:
             game_board()
@@ -765,6 +925,20 @@ with tabs[0]:
             _ls = ss.latest_sticker
             st.markdown(f"**{html.escape(_ls['name'])}** · {_ls['badge']} · {html.escape(_ls['topic'])}")
             st.image(_ls["png"], width=420)
+            _fix = st.text_input("Name on this sticker", value="" if _ls["name"] == "FINANCE STAR" else _ls["name"], key=f"fix_{_ls.get('roll')}_{_ls.get('topic_code')}_{len(ss.log)}")
+            _opts = ["Keep this award"] + [t for _, t, _ in FUNNY_AWARDS]
+            _pickaw = st.selectbox("🎁 Or give a fun award", _opts, key=f"aw_{len(ss.log)}")
+            if st.button("🔁 Remake the sticker", key="remake_sticker") and _ls.get("roll"):
+                _nm2 = _fix.strip() or "FINANCE STAR"
+                if _fix.strip(): ss.manual_name[str(_ls["roll"])] = _fix.strip()
+                _aw2 = next((a for a in FUNNY_AWARDS if a[1] == _pickaw), None) or _ls.get("award") or STICKER_BADGES.get(_ls["topic_code"])
+                _png2, _b2, _t2 = make_finance_sticker(_nm2, _ls["roll"], _ls["topic_code"], _ls["score"], xp=_ls.get("xp"), award=_aw2, bonus=_ls.get("bonus") or None)
+                _ls["award"] = _aw2
+                _ls.update(png=_png2, name=_nm2, badge=_b2, tagline=_t2)
+                if ss.log and ss.log[-1].get("roll") == _ls["roll"]:
+                    ss.log[-1]["badge"] = _b2
+                    if _fix.strip(): ss.log[-1]["name"] = _fix.strip()
+                st.rerun()
             st.download_button("⬇️ Download personalised sticker (PNG)", data=_ls["png"], file_name=_ls["filename"], mime="image/png", key="download_latest_sticker")
         if ss.log:
             st.caption(f"Logged this session: {len(ss.log)} answers. Download the log in Roster and log.")
