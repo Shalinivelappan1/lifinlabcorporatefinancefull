@@ -510,6 +510,140 @@ FUN_STICKERS = {
     "WC": [("drop", "CASH FLOW CAPTAIN", "Keeping cash in circulation!"), ("hourglass", "CCC SPRINTER", "Collect fast. Pay smart."),
            ("coins", "HOLD-WAIT-DELAY HERO", "Mastered the cash cycle."), ("fire", "LIQUIDITY LIFEGUARD", "No business drowns on your watch.")]
 }
+# ---------------------------------------------------------------- topic sticker packs
+# Each topic has three tiers: "top" (Excellent), "mid" (Good / Creative), "try" (Getting there / Keep practising).
+STICKER_PACKS = {
+ "TVM": {
+  "top": [("hourglass", "TIME LORD OF MONEY", "Bent time. Kept the interest."), ("rocket", "COMPOUNDING COMMANDER", "The 8th wonder of the world? Handled."),
+          ("crown", "EMI EMPEROR", "Knows the loan better than the bank."), ("bulb", "PRESENT VALUE PRODIGY", "Brought the future home, discounted.")],
+  "mid": [("cup", "CHAI NOW BEATS CHAI LATER", "A cup today beats a cup tomorrow."), ("rocket", "RULE OF 72 RACER", "Doubled the money, halved the doubt."),
+          ("coins", "SIP SUPERSTAR", "Small every month. Big someday."), ("hourglass", "ANNUITY ACE", "Same amount, every time, no drama.")],
+  "try": [("hourglass", "STILL COMPOUNDING", "Good things take (1 + r) to the n."), ("drop", "DISCOUNTED, NOT DEFEATED", "Your future value is high!"),
+          ("cup", "NEEDS ONE MORE CHAI", "Then PV = FV / (1 + r)^n. Easy."), ("bird", "EARLY SAVER, LATE RICHER", "Start now. Thank yourself later.")]},
+ "BOND": {
+  "top": [("shades", "BOND. JAMES BOND.", "Licensed to discount."), ("chart", "YIELD WHISPERER", "Rates up, prices down. Obviously."),
+          ("umbrella", "DURATION DEFENDER", "Ready for any rate storm."), ("crown", "YTM ROYALTY", "Coupon? Please. Yield is king.")],
+  "mid": [("medal", "COUPON COLLECTOR", "Clipping coupons like a pro."), ("scales", "PREMIUM OR DISCOUNT? SORTED", "Coupon vs yield. Case closed."),
+          ("coins", "FIXED INCOME, FLEXIBLE MIND", "Steady coupons, sharp thinking."), ("target", "CALL OPTION SPOTTER", "Saw the issuer's exit door.")],
+  "try": [("hourglass", "MATURING NICELY", "Pulling to par, one answer at a time."), ("drop", "TRADING AT A DISCOUNT TODAY", "Par value is coming!"),
+          ("umbrella", "RATE SHOCK SURVIVOR", "Price dipped. Spirit didn't."), ("bird", "ZERO COUPON, FULL EFFORT", "The payoff comes at maturity.")]},
+ "STOCK": {
+  "top": [("bulb", "MANGO TREE VALUER", "Values the fruit, not the wood."), ("coins", "PVGO PROPHET", "Sees growth before it grows."),
+          ("chart", "GORDON GROWTH GURU", "g below Ke. Always."), ("crown", "DIVIDEND DISCOUNTER-IN-CHIEF", "Every future rupee, priced.")],
+  "mid": [("star", "DIVIDEND DETECTIVE", "Following the cash trail."), ("chart", "TWO-STAGE TRAVELLER", "Fast growth first, then steady."),
+          ("brain", "P/E PHILOSOPHER", "Knows what the market is paying for."), ("target", "D1, NOT D0", "Next year's dividend. Always.")],
+  "try": [("hourglass", "STILL IN THE HIGH-GROWTH STAGE", "Stable stage loading..."), ("drop", "PVGO: POSITIVE VIBES", "Growth opportunities ahead!"),
+          ("bird", "SAPLING TODAY, MANGO TREE TOMORROW", "Keep growing!"), ("umbrella", "KEEP g BELOW Ke", "And keep calm. Try again.")]},
+ "RISK": {
+  "top": [("umbrella", "DIVERSIFICATION DYNAMO", "Never all the halwa in one box."), ("brain", "SIGMA SLAYER", "Tamed the standard deviation."),
+          ("target", "CORRELATION CRUSADER", "Rho below one, risk on the run."), ("scales", "RISK, NOT UNCERTAINTY", "Measured it. Didn't guess it.")],
+  "mid": [("shades", "RISK? I CHECKED.", "Cool, calm and correlated."), ("chart", "EFFICIENT FRONTIER EXPLORER", "Most return, least drama."),
+          ("umbrella", "BACKPACK BALANCER", "Packed for rain and sunshine."), ("coins", "PORTFOLIO PLAYMAKER", "Mixed the assets like a pro.")],
+  "try": [("umbrella", "MORE BASKETS NEXT TIME", "Diversify the next attempt!"), ("drop", "HIGH VARIANCE, HIGH POTENTIAL", "Next answer: lower sigma."),
+          ("bird", "RISK-AVERSE, NOT EFFORT-AVERSE", "Thanks for stepping up!"), ("hourglass", "CORRELATION LOADING", "The connections are coming.")]},
+ "CAPM": {
+  "top": [("target", "BETA BOSS", "Market moves? I noticed."), ("bolt", "ALPHA HUNTER", "Spotted the mispricing!"),
+          ("chart", "SML SURFER", "Riding the security market line."), ("crown", "Rf + BETA x MRP ROYALTY", "Required return, delivered.")],
+  "mid": [("mic", "CAPM CROONER", "Rf + beta x MRP, on repeat."), ("scales", "THE RELEVERATOR", "Unlevered. Relevered. Delivered."),
+          ("shades", "SYSTEMATIC THINKER", "Only market risk gets paid."), ("rocket", "HIGH BETA ENERGY", "Moves more than the market.")],
+  "try": [("umbrella", "BETA THAN BEFORE", "Every answer a little better."), ("hourglass", "BETA VERSION", "Full release coming soon!"),
+          ("drop", "LOW BETA TODAY", "Steady effort still counts."), ("bird", "UNDERPRICED TALENT", "Above the SML in spirit!")]},
+ "WACC": {
+  "top": [("scales", "HURDLE RATE HERO", "Only value-creators get in."), ("brain", "THE RELEVERATOR", "Unlevered. Relevered. Delivered."),
+          ("crown", "COST OF CAPITAL ROYALTY", "Rules the hurdle rate."), ("target", "MARKET-VALUE MAESTRO", "Book values? Never heard of them.")],
+  "mid": [("target", "12% TRAP DODGER", "Relevered before weighting!"), ("coins", "AFTER-TAX ADVOCATE", "Kd x (1 - t). Always."),
+          ("bolt", "PURE-PLAY PRO", "Right beta for the right project."), ("medal", "D/V, NOT D/E", "One-third, not half!")],
+  "try": [("hourglass", "WACC IN PROGRESS", "Weights loading..."), ("drop", "STILL CLEARING THE HURDLE", "The next jump will make it!"),
+          ("bird", "HURDLE IN SIGHT", "One more step to value."), ("umbrella", "WEIGHTED, NOT WORRIED", "Average today, great tomorrow.")]},
+ "CAPBUD": {
+  "top": [("trophy", "NPV NINJA", "Discounting doubts since today!"), ("rocket", "VALUE CREATOR", "NPV > 0. Board convinced."),
+          ("crown", "CHIP ALLOCATION CHAMP", "Ranked by contribution per chip."), ("bulb", "SUNK COST SURVIVOR", "Let sunk costs stay sunk.")],
+  "mid": [("drop", "WORKING CAPITAL WHISPERER", "Remembered Year 0 AND the last year."), ("scales", "INCREMENTAL INSPECTOR", "Only cash that changes counts."),
+          ("coins", "TAX SHIELD SPOTTER", "Depreciation's secret superpower."), ("rocket", "IRR ROCKET", "Ready for launch, subject to NPV!")],
+  "try": [("hourglass", "PAYBACK PENDING", "The value is on its way."), ("drop", "NEARLY POSITIVE NPV", "So close! Discount the doubt."),
+          ("bird", "PILOT PROJECT", "Real option to expand next time!"), ("umbrella", "DISCOUNTED, NOT DISMISSED", "Positive NPV loading...")]},
+ "CAPSTR": {
+  "top": [("bolt", "LEVERAGE LEGEND", "Magnified, with a seatbelt."), ("shades", "TAX SHIELD TITAN", "t x D and chill."),
+          ("scales", "DEBT-EQUITY DIPLOMAT", "Kept the balance!"), ("crown", "MM MASTER", "Sliced the pizza. Same size.")],
+  "mid": [("umbrella", "BAD-YEAR BODYGUARD", "Checked coverage first."), ("chart", "EBIT-EPS EXPLORER", "Found where the lines cross."),
+          ("bird", "PECKING ORDER PRO", "Internal funds first. Always."), ("coins", "TWO SHOPS TYCOON", "Coins, debt and a lesson.")],
+  "try": [("drop", "OVER-LEVERED, NOT OVER", "Bounce back next answer!"), ("hourglass", "RESTRUCTURING IN PROGRESS", "Capital structure loading..."),
+          ("umbrella", "DISTRESS? NOT TODAY", "Thanks for taking the risk!"), ("bird", "OPTIMAL MIX LOADING", "Trade-off in progress.")]},
+ "DIV": {
+  "top": [("coins", "DIVIDEND DON", "Cash is the main character!"), ("hourglass", "LINTNER LAW-KEEPER", "Smooth, steady, sensible."),
+          ("cup", "BUYBACK BOUNCER", "Not above value, my friend."), ("crown", "PAYOUT PHILOSOPHER", "Knows when cash should flow.")],
+  "mid": [("star", "HOME-MADE DIVIDEND CHEF", "MM's recipe, perfectly cooked."), ("scales", "ROE vs Ke REFEREE", "Retain or return? Called it."),
+          ("target", "CLIENTELE WHISPERER", "Knows who wants what."), ("mic", "SIGNAL SENDER", "A dividend speaks louder than words.")],
+  "try": [("hourglass", "DIVIDEND DECLARED SOON", "Smoothing towards the target."), ("drop", "RESIDUAL BUT REMARKABLE", "Something left for next time!"),
+          ("bird", "EX-DIVIDEND, NOT EX-EFFORT", "Thanks for trying!"), ("umbrella", "PAYOUT PENDING", "Retained for future growth.")]},
+ "WC": {
+  "top": [("drop", "CASH FLOW CAPTAIN", "Keeping cash in circulation!"), ("coins", "HOLD-WAIT-DELAY HERO", "Mastered the cash cycle."),
+          ("fire", "LIQUIDITY LIFEGUARD", "No business drowns on your watch."), ("crown", "STOP-LEVER SUPERSTAR", "Stock less. Take faster. Obtain longer.")],
+  "mid": [("hourglass", "CCC SPRINTER", "Collect fast. Pay smart."), ("cup", "KAVERI KURTI CFO", "Stitched the cash cycle together."),
+          ("coins", "100-RUPEE NOTE CHASER", "Followed the note round the cycle."), ("scales", "LONG FOR LONG", "Short for short. Sorted.")],
+  "try": [("hourglass", "STILL IN THE OPERATING CYCLE", "Cash is on its way back!"), ("drop", "LIQUIDITY LOADING", "Cash conversion in progress."),
+          ("bird", "DAYS PAYABLE: PATIENCE", "Your turn will come!"), ("umbrella", "WORKING ON WORKING CAPITAL", "Optimum, not minimum!")]},
+}
+# Question-aware stickers: if the question mentions the idea, the sticker names it (for Excellent / Good / Creative).
+KEYWORD_STICKERS = [
+ (("rule of 72",), ("rocket", "RULE OF 72 RACER", "72 / r. Done in your head.")),
+ (("emi", "prepay", "tenure"), ("crown", "EMI EMPEROR", "Knows the loan better than the bank.")),
+ (("compounded monthly", "effective annual"), ("hourglass", "MONTHLY COMPOUNDING MONK", "12% is never just 12%.")),
+ (("zero-coupon",), ("medal", "ZERO COUPON HERO", "No coupons, all the gains.")),
+ (("call its bond", "yield to call", "callable"), ("target", "CALL OPTION SPOTTER", "Saw the issuer's exit door.")),
+ (("rates rise", "interest rates", "rate changes"), ("chart", "YIELD WHISPERER", "Rates up, prices down. Obviously.")),
+ (("good years", "bad year", "eps"), ("bolt", "LEVERAGE LEGEND", "Magnified, with a seatbelt.")),
+ (("pvgo",), ("coins", "PVGO PROPHET", "Sees growth before it grows.")),
+ (("g ≥ ke", "two-stage", "gordon"), ("chart", "GORDON GROWTH GURU", "g below Ke. Always.")),
+ (("uncertainty",), ("scales", "RISK, NOT UNCERTAINTY", "Measured it. Didn't guess it.")),
+ (("correlation",), ("target", "CORRELATION CRUSADER", "Rho below one, risk on the run.")),
+ (("efficient frontier",), ("chart", "FRONTIER FINDER", "Nothing beats the frontier.")),
+ (("unlever", "relever"), ("brain", "THE RELEVERATOR", "Unlevered. Relevered. Delivered.")),
+ (("security market line", "sml"), ("chart", "SML SURFER", "Riding the security market line.")),
+ (("market-value", "book values"), ("target", "MARKET-VALUE MAESTRO", "Book values? Never heard of them.")),
+ (("fintech", "pure-play", "divisional"), ("bolt", "PURE-PLAY PRO", "Right beta for the right project.")),
+ (("after-tax cost of debt",), ("coins", "AFTER-TAX ADVOCATE", "Kd x (1 - t). Always.")),
+ (("sunk",), ("bulb", "SUNK COST SURVIVOR", "Let sunk costs stay sunk.")),
+ (("chip",), ("crown", "CHIP ALLOCATION CHAMP", "Ranked by contribution per chip.")),
+ (("irr",), ("rocket", "IRR ROCKET", "Ready for launch, subject to NPV!")),
+ (("cannibal",), ("fire", "CANNIBALISATION CATCHER", "Counted the sales you'd eat.")),
+ (("real option",), ("bird", "REAL OPTIONS RANGER", "Keeps every door open.")),
+ (("borrow 100%", "100%"), ("umbrella", "BANKRUPTCY BOUNCER", "Knows when to stop borrowing.")),
+ (("pecking order",), ("bird", "PECKING ORDER PRO", "Internal funds first. Always.")),
+ (("tax shield",), ("shades", "TAX SHIELD TITAN", "t x D and chill.")),
+ (("home-made",), ("star", "HOME-MADE DIVIDEND CHEF", "MM's recipe, perfectly cooked.")),
+ (("lintner", "smooth"), ("hourglass", "LINTNER LAW-KEEPER", "Smooth, steady, sensible.")),
+ (("buyback",), ("cup", "BUYBACK BOUNCER", "Not above value, my friend.")),
+ (("residual",), ("scales", "RESIDUAL RULER", "Projects first, payout second.")),
+ (("walter",), ("brain", "WALTER WHIZ", "r vs Ke decides it all.")),
+ (("run out of cash", "eat cash", "growth eats"), ("fire", "LIQUIDITY LIFEGUARD", "Profit is not cash. You knew.")),
+ (("negative cash conversion", "negative working capital", "current ratio below 1"), ("shades", "NEGATIVE CCC NAVIGATOR", "Collect first, pay later.")),
+ (("2/10",), ("target", "DISCOUNT DETECTIVE", "27.9% says: take the discount!")),
+ (("stop framework",), ("crown", "STOP-LEVER SUPERSTAR", "Stock less. Take faster. Obtain longer.")),
+ (("optimum",), ("scales", "OPTIMUM, NOT MINIMUM", "Liquidity and profit, balanced.")),
+]
+TIER = {"Excellent": "top", "Good": "mid", "Creative": "mid", "Partial": "try", "Keep practising": "try"}
+
+def pick_sticker(topic_code, performance, qtext=None, roll=None):
+    """Choose a topic- and question-specific sticker, avoiding repeats in this session."""
+    used = st.session_state.setdefault("sticker_used", set())
+    q = (qtext or "").lower()
+    pool = []
+    if TIER.get(performance) in ("top", "mid") and q:
+        import re as _re
+        pool += [stk for keys, stk in KEYWORD_STICKERS if any(_re.search(r"(?<![a-z])" + _re.escape(k) + r"(?![a-z])", q) for k in keys)]
+    pack = STICKER_PACKS.get(topic_code, {})
+    tier = TIER.get(performance, "mid")
+    pool += pack.get(tier, []) + (pack.get("mid", []) if tier == "top" else []) + (pack.get("top", []) if tier == "mid" else [])
+    pool = pool or [STICKER_BADGES.get(topic_code, ("star", "FINANCE THINKER", "Curious minds create value!"))]
+    seen_by_student = {t for r_, t in used if r_ == roll}
+    seen_today = {t for r_, t in used}
+    kw = [p for p in pool[:len(pool)] if p in [stk for keys, stk in KEYWORD_STICKERS] and p[1] not in seen_by_student]
+    fresh = [p for p in pool if p[1] not in seen_today] or [p for p in pool if p[1] not in seen_by_student] or pool
+    choice = kw[0] if kw else random.choice(fresh)
+    used.add((roll, choice[1]))
+    return choice
+
 # automatic bonus awards: (icon, title, line, bonus XP)
 SPECIAL_AWARDS = {
     "triple": ("crown", "TRIPLE CROWN", "Third gold star today!", 5),
@@ -553,16 +687,15 @@ def sticker_fonts():
     rp = next((x for x in reg if os.path.exists(x)), bp)
     return bp, rp
 
-def make_finance_sticker(student_name, roll, topic_code, performance, fun=False, xp=None, award=None, bonus=None):
+def make_finance_sticker(student_name, roll, topic_code, performance, fun=False, xp=None, award=None, bonus=None, qtext=None):
     """Create a bold, high-contrast, readable comic-style LIFINLAB sticker PNG."""
     from PIL import Image, ImageDraw, ImageFont
     import random as _random, os
     W, H = 1400, 1500
     badge_icon, badge_title, badge_line = STICKER_BADGES.get(topic_code, ("★", "FINANCE THINKER", "Curious minds create value!"))
     perf_title, perf_line, accent = PERFORMANCE_STICKERS[performance]
-    if fun:
-        options = FUN_STICKERS.get(topic_code, [(badge_icon, badge_title, badge_line)])
-        badge_icon, badge_title, badge_line = _random.choice(options)
+    if award is None:
+        badge_icon, badge_title, badge_line = pick_sticker(topic_code, performance, qtext, roll)
     if award:
         badge_icon, badge_title, badge_line = award[:3]
 
@@ -627,8 +760,9 @@ def make_finance_sticker(student_name, roll, topic_code, performance, fun=False,
             f_ = F(sz); d.text((center_x - width(txt, f_) // 2, yy), txt, font=f_, fill=bg)
 
     title=str(badge_title).upper()
-    center(title, 785, fit(title,1180,88,42), white, stroke=2, scol=(0,0,0))
-    center("AWARDED TO", 900, F(36), pop)
+    center(title, 778, fit(title,1180,76,40), white, stroke=2, scol=(0,0,0))
+    center(str(badge_line), 866, fit(str(badge_line),1150,34,24), pop)
+    center("AWARDED TO", 914, F(28), white)
 
     # Name gets the largest, clearest type on the sticker.
     name=str(student_name or "FINANCE STAR").strip()
@@ -900,7 +1034,7 @@ with tabs[0]:
                 _award = SPECIAL_AWARDS[_sp][:3] if _sp else None
                 _bonus = SPECIAL_AWARDS[_sp][3] if _sp else 0
                 _xp += _bonus
-                _png, _badge, _tagline = make_finance_sticker(_student_name, _student_roll, m, score, fun=(score in ("Good", "Creative", "Keep practising")), xp=_xp, award=_award, bonus=_bonus or None)
+                _png, _badge, _tagline = make_finance_sticker(_student_name, _student_roll, m, score, xp=_xp, award=_award, bonus=_bonus or None, qtext=qtext)
                 _entry = dict(time=datetime.datetime.now().strftime("%d %b %H:%M"), section=section_of(_student_roll) if sec == "A + G" else sec, roll=_student_roll,
                               name=_student_name if _student_name != "FINANCE STAR" else "", topic=MODNAME[m], type=lv, question=qtext, rating=score, badge=_badge, xp=_xp)
                 ss.celebrate = dict(xp=_xp, who=_student_name if _student_name != "FINANCE STAR" else _student_roll, score=score, special=_award[1] if _award else None)
